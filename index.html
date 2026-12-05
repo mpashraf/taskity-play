@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Taskity" />
+  <title>Taskity · Team Daily Flow & Project Billability</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+
+  <script>
+    (() => {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4f46e5"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs><rect width="512" height="512" rx="120" fill="url(#g)"/><path d="M150 265 L220 335 L365 180" fill="none" stroke="#ffffff" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      const icon = 'data:image/svg+xml;base64,' + btoa(svg);
+      const addLink = (rel, href) => {
+        const l = document.createElement('link');
+        l.rel = rel;
+        l.href = href;
+        document.head.appendChild(l);
+      };
+      addLink('apple-touch-icon', icon);
+      const manifest = {
+        name: 'Taskity · Team Daily Flow & Project Billability',
+        short_name: 'Taskity',
+        start_url: './',
+        display: 'standalone',
+        background_color: '#0f172a',
+        theme_color: '#4f46e5',
+        orientation: 'portrait',
+        icons: [192, 512].map(s => ({ src: icon, sizes: `${s}x${s}`, type: 'image/svg+xml', purpose: 'any maskable' }))
+      };
+      addLink('manifest', URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' })));
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        const sw = "self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(clients.claim()));self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});";
+        navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw], { type: 'application/javascript' }))).catch(() => {});
+      }
+    })();
+  </script>
+
+  <style>
+    [x-cloak] { display: none !important; }
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body { background: #e2e8f0; margin: 0; overscroll-behavior-y: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { scrollbar-width: none; }
+    .safe-top { padding-top: max(1rem, env(safe-area-inset-top)); }
+    .safe-bottom { padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
+    .drawer-safe { padding-bottom: max(1.75rem, calc(env(safe-area-inset-bottom) + 1rem)); }
+    @keyframes slideUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes popIn { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+    .sheet-enter { animation: slideUp .26s cubic-bezier(.16,1,.3,1) both; }
+    .card-enter { animation: popIn .22s ease-out both; }
+    input[type=range].progress-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 10px; border-radius: 999px; outline: none; }
+    input[type=range].progress-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 3px solid #4f46e5; box-shadow: 0 3px 10px rgba(79,70,229,.35); cursor: pointer; }
+    input[type=range].progress-slider::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 3px solid #4f46e5; cursor: pointer; }
+    input[type=range].progress-slider:disabled { opacity: .55; cursor: not-allowed; }
+  </style>
+</head>
+
+<body class="font-sans text-slate-800 antialiased flex justify-center min-h-screen">
+
+<div id="app" x-data="taskity" x-cloak class="w-full max-w-[480px] bg-slate-50 min-h-screen shadow-2xl relative flex flex-col overflow-x-hidden">
+
+  <!-- ============================ HEADER ============================ -->
+  <header class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white safe-top px-5 pb-5 rounded-b-[2rem] shadow-lg relative z-10">
+    <div class="flex items-center justify-between gap-2 mb-4">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center shadow-md shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-display font-extrabold text-lg leading-none">Taskity</h1>
+          <div class="flex items-center gap-1.5 mt-1">
+            <span class="w-2 h-2 rounded-full shrink-0" :class="syncCls"></span>
+            <span class="text-[11px] text-slate-300 font-medium truncate" x-text="syncText"></span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button x-show="canInstall" @click="installApp()" class="bg-white/10 text-white text-[11px] font-semibold px-2 py-1 rounded-lg border border-white/15">⬇</button>
+        <button type="button" @click="modals.projects = true" title="Manage & Switch Projects"
+          class="flex items-center gap-1 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 text-[11px] font-bold px-2.5 py-1.5 rounded-full border border-cyan-400/30 active:scale-95 transition">
+          <span>📁</span>
+          <span class="hidden xs:inline">Projects</span>
+          <span class="text-[10px] bg-cyan-400/20 px-1.5 rounded-full" x-text="projectNames.length"></span>
+        </button>
+        <button type="button" @click="modals.profile = true" title="Switch or Create Employee"
+          class="flex items-center gap-1.5 bg-white/10 hover:bg-white/15 pl-1.5 pr-2.5 py-1.5 rounded-full border border-white/15 max-w-[165px] active:scale-95 transition">
+          <span class="w-6 h-6 rounded-full bg-gradient-to-tr text-white flex items-center justify-center text-[11px] font-bold shrink-0"
+            :class="currentUser ? gradOf(currentUser) : 'from-amber-400 to-orange-500 text-slate-950'"
+            x-text="currentUser ? initials(currentUser) : '?'"></span>
+          <span class="text-xs font-semibold whitespace-nowrap truncate" x-text="currentUser || 'Staff'"></span>
+          <span class="text-[10px] text-slate-300">⇄</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tasks tab: team pulse + day strip -->
+    <div x-show="tab === 'tasks'">
+      <div class="bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl p-4 mb-3">
+        <div class="flex items-end justify-between mb-2">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-indigo-200 font-semibold" x-text="pulse.sub"></p>
+            <h2 class="font-display text-xl font-bold text-white mt-0.5" x-text="pulse.heading"></h2>
+          </div>
+          <div class="text-right">
+            <span class="font-display text-2xl font-extrabold text-cyan-300" x-text="pulse.pct + '%'"></span>
+            <p class="text-[11px] text-slate-300" x-text="pulse.frac"></p>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-900/60 rounded-full overflow-hidden mb-3">
+          <div class="h-full bg-gradient-to-r from-indigo-400 via-cyan-400 to-emerald-400 rounded-full transition-all duration-500" :style="`width:${pulse.pct}%`"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-white/10">
+          <div class="bg-slate-950/35 rounded-xl px-3 py-2 border border-white/5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] uppercase tracking-wider text-indigo-200 font-semibold">Daily Billable</span>
+              <span class="text-[10px] text-cyan-300 font-bold" x-text="billScope.label"></span>
+            </div>
+            <p class="font-display text-sm font-extrabold text-white mt-0.5" x-text="fmtH(billScope.day)"></p>
+          </div>
+          <div class="bg-slate-950/35 rounded-xl px-3 py-2 border border-white/5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] uppercase tracking-wider text-emerald-200 font-semibold">Monthly Billable</span>
+              <span class="text-[10px] text-emerald-300 font-bold" x-text="fmtMonth(billableMonth)"></span>
+            </div>
+            <p class="font-display text-sm font-extrabold text-white mt-0.5" x-text="fmtH(billScope.month)"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-semibold text-slate-300">Select Day</span>
+        <div class="flex items-center gap-2">
+          <button type="button" @click="openMorning(false)" class="bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 text-[11px] font-bold px-2.5 py-1 rounded-lg border border-amber-300/30 transition">⏰ 6AM</button>
+          <label class="text-xs font-semibold text-cyan-300 flex items-center gap-1 cursor-pointer bg-white/10 px-2.5 py-1 rounded-lg border border-white/10">
+            <span>📅 Jump</span>
+            <input type="date" x-model="selectedDate" @change="setDay(selectedDate)" class="sr-only" />
+          </label>
+        </div>
+      </div>
+      <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <template x-for="d in dayStrip" :key="d.iso">
+          <button type="button" @click="setDay(d.iso)" class="shrink-0 w-14 py-2.5 rounded-2xl flex flex-col items-center justify-center transition-all"
+            :class="d.sel ? 'bg-white text-slate-950 shadow-lg scale-105' : 'bg-white/10 text-slate-200 hover:bg-white/20'">
+            <span class="text-[10px] tracking-wider font-bold" :class="d.sel ? 'text-indigo-600' : 'text-slate-300'" x-text="d.short"></span>
+            <span class="font-display text-lg font-extrabold leading-tight my-0.5" x-text="d.num"></span>
+            <span class="w-1.5 h-1.5 rounded-full" :class="d.dot"></span>
+          </button>
+        </template>
+      </div>
+    </div>
+
+    <!-- Pending tab hero -->
+    <div x-show="tab === 'pending'" class="bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+      <div>
+        <p class="text-[11px] uppercase tracking-wider text-amber-200 font-semibold" x-text="pendingSub"></p>
+        <h2 class="font-display text-xl font-bold text-white mt-0.5">My Pending Tasks</h2>
+      </div>
+      <div class="text-right">
+        <span class="font-display text-2xl font-extrabold text-amber-300" x-text="pendingScope.length"></span>
+        <p class="text-[11px] text-slate-300">due or overdue</p>
+      </div>
+    </div>
+
+    <!-- Dashboard tab hero -->
+    <div x-show="tab === 'dashboard'" class="bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+      <div>
+        <p class="text-[11px] uppercase tracking-wider text-indigo-200 font-semibold">Team Owner Dashboard</p>
+        <h2 class="font-display text-xl font-bold text-white mt-0.5" x-text="dashLabel"></h2>
+      </div>
+      <button type="button" @click="modals.report = true" class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white shadow-sm transition">📊 Report</button>
+    </div>
+
+    <!-- Notes tab hero -->
+    <div x-show="tab === 'notes'" class="bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+      <div>
+        <p class="text-[11px] uppercase tracking-wider text-emerald-200 font-semibold">Team Notes</p>
+        <h2 class="font-display text-xl font-bold text-white mt-0.5">Shared Notes</h2>
+      </div>
+      <div class="text-right">
+        <span class="font-display text-2xl font-extrabold text-emerald-300" x-text="notes.length"></span>
+        <p class="text-[11px] text-slate-300" x-text="notesLocal ? 'saved locally' : 'synced'"></p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================ MAIN ============================ -->
+  <main class="flex-1 px-5 pt-3 pb-36 space-y-2.5">
+
+    <!-- ---------- TASKS & PENDING ---------- -->
+    <div x-show="tab === 'tasks' || tab === 'pending'" class="space-y-2.5">
+
+      <!-- Filter chips (Tasks tab only) -->
+      <div x-show="tab === 'tasks'" class="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-5 px-5 pb-1">
+        <template x-for="c in chipList" :key="c.v">
+          <button type="button" @click="filter = c.v" class="whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold transition shrink-0" :class="chipCls(c.v)" x-text="c.l"></button>
+        </template>
+        <span class="h-4 w-px bg-slate-300 shrink-0"></span>
+        <template x-for="e in employeeNames" :key="e">
+          <button type="button" @click="filter = 'emp:' + e" class="whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition shrink-0" :class="chipCls('emp:' + e)" x-text="e.split(' ')[0]"></button>
+        </template>
+        <button type="button" @click="modals.profile = true" class="whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">+ Staff</button>
+        <span class="h-4 w-px bg-slate-300 shrink-0"></span>
+        <template x-for="p in projectNames" :key="p">
+          <button type="button" @click="filter = 'proj:' + p" class="whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition shrink-0" :class="chipCls('proj:' + p)" x-text="'📁 ' + p"></button>
+        </template>
+        <button type="button" @click="modals.projects = true" class="whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-bold bg-cyan-50 text-cyan-800 border border-cyan-200 shrink-0">+ Project</button>
+      </div>
+
+      <!-- Check-in lock banner -->
+      <div x-show="currentUser && tab === 'tasks'" class="bg-indigo-50/90 border border-indigo-200/80 rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2">
+        <p class="text-[11px] font-semibold text-indigo-950 truncate">🔒 Checked in as <span x-text="currentUser"></span> · Other staff tasks locked</p>
+        <button type="button" @click="modals.profile = true" class="text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-indigo-600 text-white shrink-0">Switch / + Staff</button>
+      </div>
+
+      <!-- Carry-over banner -->
+      <div x-show="tab === 'tasks' && carryCount > 0" class="bg-amber-50/90 border border-amber-200/90 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <p class="text-xs font-semibold text-amber-950 truncate">⏳ <span x-text="carryText"></span></p>
+        <button type="button" @click="go('pending')" class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-amber-600 text-white shrink-0">View</button>
+      </div>
+
+      <!-- Billable & projects card -->
+      <section x-show="tab === 'tasks'" class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="min-w-0">
+            <h3 class="font-display font-bold text-xs uppercase tracking-wider text-slate-500">Billable & Projects</h3>
+            <p class="text-[11px] text-slate-400 truncate" x-text="'Day: ' + fmtDate(billableDate) + ' · Month: ' + fmtMonth(billableMonth)"></p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" @click="modals.projects = true" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-200">📁 + Project</button>
+            <button type="button" @click="modals.report = true" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-indigo-600 text-white">📊 Report</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <label class="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">Day</span>
+            <input type="date" x-model="billableDate" @change="billableMonth = monthOf(billableDate)" class="bg-transparent text-[11px] font-bold text-slate-800 focus:outline-none min-w-0 text-right" />
+          </label>
+          <label class="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Month</span>
+            <input type="month" x-model="billableMonth" class="bg-transparent text-[11px] font-bold text-slate-800 focus:outline-none min-w-0 text-right" />
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200/80">
+            <button type="button" @click="summaryTab = 'employees'" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition" :class="summaryTab === 'employees' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'">By Employee</button>
+            <button type="button" @click="summaryTab = 'projects'" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition" :class="summaryTab === 'projects' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'">By Project</button>
+          </div>
+          <button type="button" @click="summaryTab === 'employees' ? (modals.profile = true) : (modals.projects = true)"
+            class="text-[11px] font-bold text-indigo-600 hover:text-indigo-700"
+            x-text="summaryTab === 'employees' ? '+ Add Employee' : '+ Add Project'"></button>
+        </div>
+
+        <div class="space-y-2">
+          <template x-for="row in billRows" :key="row.key">
+            <div @click="filter = (summaryTab === 'employees' ? 'emp:' : 'proj:') + row.key"
+              class="flex items-center justify-between py-1.5 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 border border-slate-100 cursor-pointer transition">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-lg text-[10px] font-bold flex items-center justify-center shrink-0" :class="row.cls" x-text="row.icon"></span>
+                <span class="text-xs font-bold text-slate-800 truncate" x-text="row.label"></span>
+              </div>
+              <div class="flex items-center gap-3 shrink-0 text-right">
+                <div><span class="text-[10px] text-slate-400 block leading-none">Day</span><span class="text-xs font-extrabold text-indigo-700" x-text="fmtH(row.day)"></span></div>
+                <div class="w-px h-5 bg-slate-200"></div>
+                <div><span class="text-[10px] text-slate-400 block leading-none">Month</span><span class="text-xs font-extrabold text-emerald-700" x-text="fmtH(row.month)"></span></div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- Loading / empty states -->
+      <div x-show="loading" class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm animate-pulse">
+        <div class="h-4 bg-slate-200 rounded w-1/3 mb-3"></div>
+        <div class="h-5 bg-slate-200 rounded w-3/4"></div>
+      </div>
+
+      <div x-show="!loading && listTasks.length === 0" class="bg-white rounded-3xl p-8 text-center border border-slate-200/80 shadow-xs">
+        <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3 text-2xl">📋</div>
+        <h3 class="font-display font-bold text-slate-900 text-base" x-text="emptyLabel"></h3>
+        <p class="text-xs text-slate-500 mt-1 max-w-[260px] mx-auto">Tap <strong>+ New</strong> below to assign a task under a project with work hours.</p>
+        <button type="button" @click="newTask()" class="mt-4 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm">+ Assign Task</button>
+      </div>
+
+      <!-- Task accordion cards -->
+      <template x-for="t in listTasks" :key="t.id">
+        <article class="bg-white rounded-2xl border shadow-xs overflow-hidden card-enter"
+          :class="isDone(t) ? 'border-emerald-200/90 bg-emerald-50/20' : isCarry(t) ? 'border-amber-300 bg-amber-50/25' : 'border-slate-200/80'">
+
+          <button type="button" @click="toggle(t.id)" class="w-full p-3.5 text-left flex items-center justify-between gap-2.5 hover:bg-slate-50/70 transition">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-xl bg-gradient-to-tr text-white font-display font-bold text-xs flex items-center justify-center shrink-0" :class="gradOf(t.assignee)" x-text="initials(t.assignee)"></div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-bold text-slate-600 truncate" x-text="t.assignee"></span>
+                  <span class="text-[10px] font-bold px-1.5 rounded bg-cyan-50 text-cyan-800 border border-cyan-200/70 truncate max-w-[125px]" x-text="'📁 ' + projOf(t)"></span>
+                  <span x-show="!canEdit(t)" class="text-[10px] px-1.5 rounded bg-slate-100 text-slate-500">🔒</span>
+                  <span x-show="isCarry(t)" class="text-[10px] font-extrabold px-1.5 rounded bg-amber-100 text-amber-800" x-text="'⏳ ' + fmtDate(t.date)"></span>
+                </div>
+                <h3 class="font-display font-bold text-sm truncate mt-0.5" :class="isDone(t) ? 'line-through text-slate-400' : 'text-slate-900'" x-text="t.title"></h3>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700" x-text="fmtH(hoursOf(t))"></span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border" :class="progMeta(displayP(t)).badge" x-text="displayP(t) + '%'"></span>
+              <svg class="w-4 h-4 text-slate-400 transition-transform duration-200" :class="expanded[t.id] ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </div>
+          </button>
+
+          <div x-show="expanded[t.id]" class="px-4 pb-4 pt-3 border-t border-slate-100 bg-slate-50/40 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-800 border border-cyan-200/70" x-text="'📁 ' + projOf(t)"></span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border" :class="prio(t)[1]" x-text="prio(t)[0]"></span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border"
+                  :class="t.billable === false ? 'bg-amber-50 text-amber-700 border-amber-200/70' : 'bg-emerald-50 text-emerald-700 border-emerald-200/70'"
+                  x-text="(t.billable === false ? '⏸️ Non-Billable' : '💼 Billable') + ' · ' + fmtH(hoursOf(t))"></span>
+                <span x-show="recBadge(t)" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-violet-50 text-violet-800 border border-violet-200/70"
+                  x-text="recBadge(t) + (t.occurrenceTotal > 1 ? ' (' + t.occurrenceIndex + '/' + t.occurrenceTotal + ')' : '')"></span>
+              </div>
+              <div x-show="canEdit(t)" class="flex items-center gap-1 shrink-0">
+                <button type="button" @click="openEdit(t)" title="Edit" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-sm hover:border-indigo-300">✏️</button>
+                <button type="button" @click="removeTask(t)" title="Delete" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-sm hover:border-rose-300">🗑️</button>
+              </div>
+              <span x-show="!canEdit(t)" class="text-[10px] font-bold text-slate-400 shrink-0">🔒 View Only</span>
+            </div>
+
+            <div class="text-[11px] text-slate-500 space-y-1">
+              <p class="font-medium text-slate-400" x-text="assignedBy(t) + ' · Date: ' + fmtDate(t.date)"></p>
+              <p x-show="t.notes" class="text-xs text-slate-600 leading-relaxed bg-white p-2.5 rounded-xl border border-slate-100" x-text="t.notes"></p>
+            </div>
+
+            <div class="pt-2 border-t border-slate-200/70">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] font-semibold text-slate-500" x-text="canEdit(t) ? 'Update Progress' : 'Progress (Locked to ' + t.assignee + ')'"></span>
+                <span class="text-[10px] font-bold" :class="progMeta(displayP(t)).text" x-text="progMeta(displayP(t)).label + ' · ' + displayP(t) + '%'"></span>
+              </div>
+              <input type="range" min="0" max="100" step="5" class="progress-slider"
+                :value="displayP(t)" :disabled="!canEdit(t)" :style="sliderBg(t)"
+                @input="dragging(t, $event.target.value)" @change="setProgress(t, $event.target.value)" />
+              <div class="grid grid-cols-3 gap-1.5 mt-2.5">
+                <button type="button" @click="setProgress(t, 0)" :disabled="!canEdit(t)"
+                  class="py-1.5 rounded-lg text-[11px] font-semibold border transition disabled:opacity-50"
+                  :class="displayP(t) === 0 ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200'">To Do</button>
+                <button type="button" @click="setProgress(t, 50)" :disabled="!canEdit(t)"
+                  class="py-1.5 rounded-lg text-[11px] font-semibold border transition disabled:opacity-50"
+                  :class="displayP(t) > 0 && displayP(t) < 100 ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'">In Progress</button>
+                <button type="button" @click="setProgress(t, 100)" :disabled="!canEdit(t)"
+                  class="py-1.5 rounded-lg text-[11px] font-semibold border transition disabled:opacity-50"
+                  :class="displayP(t) === 100 ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200'">Done ✓</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </template>
+    </div>
+
+    <!-- ---------- DASHBOARD ---------- -->
+    <div x-show="tab === 'dashboard'" class="space-y-3">
+
+      <!-- Date range + person filters -->
+      <div class="bg-white rounded-2xl p-3 border border-slate-200/80 space-y-2.5">
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+          <template x-for="r in ranges" :key="r.v">
+            <button type="button" @click="dash.range = r.v" class="whitespace-nowrap px-3 py-1.5 rounded-full text-[11px] font-bold transition shrink-0"
+              :class="dash.range === r.v ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'" x-text="r.l"></button>
+          </template>
+        </div>
+        <div x-show="dash.range === 'custom'" class="grid grid-cols-2 gap-2">
+          <label class="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-[10px] font-bold uppercase text-indigo-600">From</span>
+            <input type="date" x-model="dash.from" class="bg-transparent text-[11px] font-bold focus:outline-none text-right" />
+          </label>
+          <label class="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-[10px] font-bold uppercase text-indigo-600">To</span>
+            <input type="date" x-model="dash.to" class="bg-transparent text-[11px] font-bold focus:outline-none text-right" />
+          </label>
+        </div>
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+          <button type="button" @click="dash.person = 'all'" class="whitespace-nowrap px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition"
+            :class="dash.person === 'all' ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 border border-slate-200'">👥 Everyone</button>
+          <template x-for="e in employeeNames" :key="e">
+            <button type="button" @click="dash.person = e" class="whitespace-nowrap px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition"
+              :class="dash.person === e ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 border border-slate-200'" x-text="e"></button>
+          </template>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="grid grid-cols-3 gap-2">
+        <div class="p-2.5 rounded-xl bg-white border border-slate-200/80"><p class="text-[10px] font-bold uppercase text-slate-500">Total</p><p class="font-display text-lg font-extrabold text-slate-900" x-text="dashStats.total"></p></div>
+        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80"><p class="text-[10px] font-bold uppercase text-emerald-700">Completed</p><p class="font-display text-lg font-extrabold text-emerald-900" x-text="dashStats.done"></p></div>
+        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200/80"><p class="text-[10px] font-bold uppercase text-amber-700">Pending</p><p class="font-display text-lg font-extrabold text-amber-900" x-text="dashStats.pending"></p></div>
+        <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200/80"><p class="text-[10px] font-bold uppercase text-indigo-700">Avg Progress</p><p class="font-display text-lg font-extrabold text-indigo-900" x-text="dashStats.avg + '%'"></p></div>
+        <div class="p-2.5 rounded-xl bg-cyan-50 border border-cyan-200/80"><p class="text-[10px] font-bold uppercase text-cyan-700">Billable</p><p class="font-display text-lg font-extrabold text-cyan-900" x-text="fmtH(dashStats.billable)"></p></div>
+        <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200/80"><p class="text-[10px] font-bold uppercase text-rose-700">Overdue</p><p class="font-display text-lg font-extrabold text-rose-900" x-text="dashOverdue"></p></div>
+      </div>
+
+      <!-- Team owner cards -->
+      <div class="flex items-center justify-between pt-1">
+        <h4 class="font-display font-bold text-xs uppercase tracking-wider text-slate-500">Team Owners</h4>
+        <button type="button" @click="modals.profile = true" class="text-[11px] font-bold text-indigo-600">+ Add Staff</button>
+      </div>
+      <div class="space-y-2">
+        <template x-for="o in dashOwners" :key="o.name">
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs card-enter">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr text-white font-bold text-xs flex items-center justify-center shrink-0" :class="gradOf(o.name)" x-text="initials(o.name)"></div>
+                <div class="min-w-0">
+                  <p class="font-display font-bold text-sm text-slate-900 truncate" x-text="o.name"></p>
+                  <p class="text-[11px] text-slate-500"><span x-text="o.done"></span> of <span x-text="o.total"></span> completed · <span x-text="o.pending"></span> pending</p>
+                </div>
+              </div>
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 shrink-0" x-text="o.avg + '% avg'"></span>
+            </div>
+            <div class="mt-2.5 h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-500" :style="`width:${o.pct}%`"></div>
+            </div>
+            <div class="flex justify-between mt-1.5 text-[10px] font-semibold text-slate-500">
+              <span x-text="'Billable ' + fmtH(o.billable)"></span>
+              <span x-text="o.pct + '% completed'"></span>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- Status filter -->
+      <div class="flex items-center justify-between gap-2">
+        <h4 class="font-display font-bold text-xs uppercase tracking-wider text-slate-500" x-text="dash.status === 'done' ? 'Completed tasks by person' : dash.status === 'pending' ? 'Pending tasks by person' : 'All tasks by person'"></h4>
+        <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200/80 shrink-0">
+          <template x-for="s in [{v:'all',l:'All'},{v:'done',l:'Completed'},{v:'pending',l:'Pending'}]" :key="s.v">
+            <button type="button" @click="dash.status = s.v" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition"
+              :class="dash.status === s.v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'" x-text="s.l"></button>
+          </template>
+        </div>
+      </div>
+
+      <!-- Per-person task lists -->
+      <template x-for="g in dashGroups" :key="g.name">
+        <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+          <div class="px-3.5 py-2.5 flex items-center justify-between bg-slate-50 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-gradient-to-tr text-white text-[10px] font-bold flex items-center justify-center" :class="g.grad" x-text="g.initials"></span>
+              <span class="text-xs font-bold text-slate-900" x-text="g.name"></span>
+            </div>
+            <span class="text-[11px] font-bold text-slate-600" x-text="g.count + (g.count === 1 ? ' task' : ' tasks')"></span>
+          </div>
+          <template x-for="t in g.tasks" :key="t.id">
+            <div class="px-3.5 py-2.5 border-b border-slate-100 last:border-0 flex items-center gap-3">
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-bold truncate" :class="isDone(t) ? 'line-through text-slate-400' : 'text-slate-900'" x-text="t.title"></p>
+                <p class="text-[10px] text-slate-500 truncate" x-text="fmtDate(t.date) + ' · 📁 ' + projOf(t) + ' · ' + fmtH(hoursOf(t))"></p>
+              </div>
+              <div class="w-20 shrink-0">
+                <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full transition-all" :class="isDone(t) ? 'bg-emerald-500' : 'bg-indigo-500'" :style="`width:${pctOf(t)}%`"></div>
+                </div>
+                <p class="text-[10px] font-bold text-right mt-1" :class="isDone(t) ? 'text-emerald-600' : 'text-indigo-600'" x-text="pctOf(t) + '%'"></p>
+              </div>
+            </div>
+          </template>
+        </div>
+      </template>
+      <p x-show="dashGroups.length === 0" class="text-center text-xs text-slate-500 py-6">No tasks match this range and filter.</p>
+    </div>
+
+    <!-- ---------- NOTES ---------- -->
+    <div x-show="tab === 'notes'" class="space-y-3">
+      <div class="flex gap-2">
+        <input type="search" x-model="noteSearch" placeholder="Search notes…"
+          class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <button type="button" @click="openNote()" class="px-4 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm">+ Note</button>
+      </div>
+      <p x-show="filteredNotes.length === 0" class="text-center text-xs text-slate-500 py-8">No notes yet. Tap <strong>+ Note</strong> to add one.</p>
+      <template x-for="n in filteredNotes" :key="n.id">
+        <article @click="openNote(n)" class="rounded-2xl border p-3.5 cursor-pointer active:scale-[.99] transition card-enter" :class="noteColor(n)">
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="font-display font-bold text-sm text-slate-900 truncate" x-text="n.title"></h3>
+            <span class="text-[10px] text-slate-500 shrink-0" x-text="fmtTs(n.updatedAt)"></span>
+          </div>
+          <p class="text-xs text-slate-600 mt-1 whitespace-pre-line line-clamp-3" x-text="n.body"></p>
+          <p class="text-[10px] font-semibold text-slate-400 mt-2" x-text="'✍️ ' + (n.author || 'Team')"></p>
+        </article>
+      </template>
+    </div>
+  </main>
+
+  <!-- ============================ BOTTOM MENU ============================ -->
+  <nav class="fixed bottom-0 left-0 right-0 flex justify-center pointer-events-none z-20 safe-bottom">
+    <div class="w-full max-w-[480px] px-3.5 pb-1">
+      <div class="pointer-events-auto bg-slate-900/95 backdrop-blur-md text-white border border-white/15 rounded-2xl px-1.5 py-1.5 shadow-2xl flex items-center justify-between gap-1">
+        <template x-for="b in navItems" :key="b.v">
+          <button type="button" @click="go(b.v)" class="relative flex-1 py-1.5 rounded-xl flex flex-col items-center transition"
+            :class="tab === b.v ? 'bg-white/15 text-white' : 'text-slate-400 hover:bg-white/10'">
+            <span class="text-base leading-none" x-text="b.icon"></span>
+            <span class="text-[10px] font-semibold mt-1 leading-none" x-text="b.l"></span>
+            <span x-show="b.v === 'pending' && pendingScope.length > 0"
+              class="absolute top-0 right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-slate-950 text-[9px] font-extrabold flex items-center justify-center"
+              x-text="pendingScope.length"></span>
+          </button>
+        </template>
+        <button type="button" @click="newTask()" class="shrink-0 flex items-center gap-1 bg-gradient-to-r from-indigo-500 to-violet-500 text-white font-display font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-lg active:scale-95 transition">
+          <span class="text-sm leading-none">＋</span><span>New</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ============================ MODALS ============================ -->
+
+  <!-- Create / Edit task -->
+  <div x-show="modals.task" class="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/55 backdrop-blur-[2px] px-3 pb-3 sm:px-4 sm:pb-5" @click.self="modals.task = false">
+    <div class="w-full max-w-[452px] bg-white rounded-[28px] px-6 pt-4 drawer-safe shadow-2xl border border-slate-100 sheet-enter max-h-[90vh] overflow-y-auto">
+      <div class="w-11 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
+      <div class="flex items-start justify-between gap-3 mb-5">
+        <div>
+          <h3 class="font-display text-xl font-extrabold text-slate-900" x-text="editingId ? 'Edit Task' : 'Assign Daily Task'"></h3>
+          <p class="text-xs text-slate-500 mt-1" x-text="editingId ? 'Update project, date, recurrence, assignee, or hours.' : 'Select or enter a project, assignee, date, and work hours.'"></p>
+        </div>
+        <button type="button" @click="modals.task = false" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 shrink-0">✕</button>
+      </div>
+
+      <form @submit.prevent="saveTask()" class="space-y-4">
+        <!-- Project selector + inline creation -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Project</label>
+            <button type="button" @click="inlineProjOpen = !inlineProjOpen; inlineProjName = ''"
+              class="text-[11px] font-extrabold text-cyan-700 hover:text-cyan-800"
+              x-text="inlineProjOpen ? '✕ Cancel' : '+ Enter New Project'"></button>
+          </div>
+          <select x-show="!inlineProjOpen" x-model="form.project" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <template x-for="p in projectNames" :key="p">
+              <option :value="p" :selected="form.project === p" x-text="'📁 ' + p"></option>
+            </template>
+          </select>
+          <div x-show="inlineProjOpen" class="flex gap-2">
+            <input type="text" x-model="inlineProjName" @keydown.enter.prevent="confirmInlineProject()" placeholder="Enter new project name…"
+              class="flex-1 px-3.5 py-2.5 rounded-xl bg-cyan-50/60 border border-cyan-300 font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+            <button type="button" @click="confirmInlineProject()" class="px-3.5 py-2.5 rounded-xl bg-cyan-700 text-white font-display font-bold text-xs shrink-0">Add</button>
+          </div>
+        </div>
+
+        <!-- Assignee selector + inline employee creation -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Assignee</label>
+            <button type="button" @click="inlineEmpOpen = !inlineEmpOpen; inlineEmpName = ''"
+              class="text-[11px] font-extrabold text-indigo-600 hover:text-indigo-700"
+              x-text="inlineEmpOpen ? '✕ Cancel' : '+ Create Employee'"></button>
+          </div>
+          <div x-show="inlineEmpOpen" class="flex gap-2 mb-2.5">
+            <input type="text" x-model="inlineEmpName" @keydown.enter.prevent="confirmInlineEmployee()" placeholder="Employee full name…"
+              class="flex-1 px-3.5 py-2 rounded-xl bg-indigo-50/60 border border-indigo-300 font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="button" @click="confirmInlineEmployee()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white font-display font-bold text-xs shrink-0">Add</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-0.5">
+            <template x-for="e in employeeNames" :key="e">
+              <button type="button" @click="newAssignee = e" class="flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition"
+                :class="newAssignee === e ? 'border-indigo-600 bg-indigo-50/80 ring-2 ring-indigo-500/20' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'">
+                <span class="w-7 h-7 rounded-lg bg-gradient-to-tr text-white font-bold text-[11px] flex items-center justify-center shrink-0" :class="gradOf(e)" x-text="initials(e)"></span>
+                <span class="text-xs font-bold truncate" x-text="e"></span>
+              </button>
+            </template>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Task Title</label>
+          <input type="text" x-model="form.title" required placeholder="e.g., Design homepage hero"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Date</label>
+            <input type="date" x-model="form.date" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Priority</label>
+            <select x-model="form.priority" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="normal">⚡ Normal</option>
+              <option value="high">🔥 High Focus</option>
+              <option value="low">✨ Quick Win</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Recurring -->
+        <div class="bg-violet-50/70 border border-violet-200/80 rounded-2xl p-3.5 space-y-3">
+          <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+            <div>
+              <span class="text-xs font-bold text-violet-950 block">Recurring Task</span>
+              <span class="text-[11px] text-violet-800/80">Daily, weekly, monthly, or specific days</span>
+            </div>
+            <input type="checkbox" x-model="form.recurring" class="w-4 h-4 accent-violet-600 rounded shrink-0" />
+          </label>
+          <div x-show="form.recurring" class="space-y-3 pt-2.5 border-t border-violet-200/80">
+            <select x-model="form.recType" class="w-full px-3 py-2 rounded-xl bg-white border border-violet-200 font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-violet-500">
+              <option value="daily">🔁 Daily</option>
+              <option value="weekly">📅 Weekly (Same weekday)</option>
+              <option value="monthly">🗓️ Monthly (Same day of month)</option>
+              <option value="specific_days">✅ Specific Days</option>
+            </select>
+            <div x-show="form.recType === 'specific_days'" class="grid grid-cols-7 gap-1">
+              <template x-for="(w, i) in WEEKDAYS" :key="i">
+                <button type="button" @click="toggleDay(i)" class="py-2 rounded-xl text-[11px] font-bold border transition"
+                  :class="form.days.includes(i) ? 'bg-violet-600 text-white border-violet-600' : 'bg-white text-slate-700 border-violet-200'" x-text="w"></button>
+              </template>
+            </div>
+            <p class="text-[10px] font-medium text-violet-900" x-text="'Shown on each scheduled date (' + occCount + ' dates); only due dates appear in Pending.'"></p>
+          </div>
+        </div>
+
+        <!-- Hours & billable -->
+        <div class="bg-indigo-50/60 border border-indigo-100 rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-900">Work Duration</span>
+            <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full text-white" :class="form.billable ? 'bg-indigo-600' : 'bg-amber-500'" x-text="hoursBadge"></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="number" x-model="form.hours" min="0.25" max="24" step="0.25" required
+              class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <template x-for="h in [0.5, 1, 2, 4]" :key="h">
+              <button type="button" @click="form.hours = h" class="px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-indigo-50" x-text="h + 'h'"></button>
+            </template>
+          </div>
+          <label class="flex items-center justify-between pt-1 cursor-pointer select-none">
+            <div>
+              <span class="text-xs font-bold text-slate-800 block">Billable Task</span>
+              <span class="text-[11px] text-slate-500">Include hours in billable reports</span>
+            </div>
+            <input type="checkbox" x-model="form.billable" class="w-4 h-4 accent-indigo-600 rounded" />
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Notes / Deliverables (Optional)</label>
+          <textarea x-model="form.notes" rows="2" placeholder="Add context, links, or checklist details..."
+            class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div x-show="editingId && editingSeries" class="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-2">
+          <label class="block text-[11px] font-extrabold uppercase tracking-wider text-indigo-900">Recurring Series Edit Scope</label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 p-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-slate-800 cursor-pointer">
+              <input type="radio" x-model="editScope" value="single" class="accent-indigo-600" /><span>This task only</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-slate-800 cursor-pointer">
+              <input type="radio" x-model="editScope" value="series" class="accent-indigo-600" /><span>Whole series</span>
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" :disabled="saving"
+          class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-display font-bold text-sm shadow-lg shadow-indigo-600/25 transition disabled:opacity-60"
+          x-text="saving ? 'Saving...' : (editingId ? 'Save Task Changes' : 'Create & Assign Task')"></button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Projects (Enter, Switch & Manage) -->
+  <div x-show="modals.projects" class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] px-3 pb-3 sm:px-4 sm:pb-5" @click.self="modals.projects = false">
+    <div class="w-full max-w-[452px] bg-white rounded-[28px] px-6 pt-4 drawer-safe shadow-2xl border border-slate-100 sheet-enter max-h-[88vh] flex flex-col">
+      <div class="w-11 h-1.5 bg-slate-200 rounded-full mx-auto mb-5 shrink-0"></div>
+      <div class="flex items-start justify-between gap-3 mb-3 shrink-0">
+        <div>
+          <h3 class="font-display text-xl font-extrabold text-slate-900">Projects</h3>
+          <p class="text-xs text-slate-500 mt-1">Enter a new project or tap one to filter & view tasks.</p>
+        </div>
+        <button type="button" @click="modals.projects = false" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 shrink-0">✕</button>
+      </div>
+      <form @submit.prevent="submitProject()" class="flex gap-2 mb-3 shrink-0">
+        <input type="text" x-model="newProjectName" required placeholder="Enter project name (e.g., Website Redesign)…"
+          class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-display font-bold text-xs shrink-0">+ Enter</button>
+      </form>
+      <div class="flex items-center justify-between mb-2 shrink-0">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Active Projects (<span x-text="projectNames.length"></span>)</span>
+        <button x-show="filter.startsWith('proj:')" type="button" @click="filter = 'all'; modals.projects = false"
+          class="text-[11px] font-bold text-indigo-600">Show All Projects</button>
+      </div>
+      <div class="space-y-2 overflow-y-auto flex-1 pr-0.5">
+        <template x-for="p in projectNames" :key="p">
+          <div class="flex items-center justify-between p-3 rounded-2xl border gap-2 transition"
+            :class="filter === 'proj:' + p ? 'bg-cyan-50/90 border-cyan-400' : 'bg-slate-50 border-slate-200/80'">
+            <button type="button" @click="switchProject(p)" class="min-w-0 flex-1 text-left">
+              <p class="font-display font-bold text-xs text-slate-900 truncate" x-text="'📁 ' + p"></p>
+              <p class="text-[11px] text-slate-500 mt-0.5" x-text="projStats(p)"></p>
+            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" @click="switchProject(p)"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition"
+                :class="filter === 'proj:' + p ? 'bg-cyan-700 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:border-cyan-300'"
+                x-text="filter === 'proj:' + p ? 'Active' : 'Open'"></button>
+              <span x-show="DEFAULT_PROJECTS.includes(p)" class="text-[10px] font-bold px-2 py-1 rounded-md bg-slate-200/70 text-slate-600">Default</span>
+              <button x-show="!DEFAULT_PROJECTS.includes(p)" type="button" @click="removeProject(p)"
+                class="px-2 py-1 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-bold">✕</button>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+
+  <!-- Project × Employee report -->
+  <div x-show="modals.report" class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/65 backdrop-blur-[2px] px-2.5 pb-2.5 sm:px-4 sm:pb-5" @click.self="modals.report = false">
+    <div class="w-full max-w-[468px] bg-white rounded-[28px] px-5 pt-4 drawer-safe shadow-2xl border border-slate-100 sheet-enter max-h-[92vh] flex flex-col">
+      <div class="w-11 h-1.5 bg-slate-200 rounded-full mx-auto mb-4 shrink-0"></div>
+      <div class="flex items-start justify-between gap-2 mb-3 shrink-0">
+        <div>
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">Billability Analytics</p>
+          <h3 class="font-display text-lg font-extrabold text-slate-900 leading-tight">Project × Employee Report</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5" x-text="reportLabel"></p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" @click="exportCsv()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold">⬇ CSV</button>
+          <button type="button" @click="modals.report = false" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500">✕</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200/80 mb-3 shrink-0">
+        <template x-for="p in [{v:'day',l:'Selected Day'},{v:'month',l:'Selected Month'},{v:'all',l:'All Time'}]" :key="p.v">
+          <button type="button" @click="reportPeriod = p.v" class="py-1.5 rounded-lg text-[11px] font-bold transition"
+            :class="reportPeriod === p.v ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'" x-text="p.l"></button>
+        </template>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 mb-3 shrink-0">
+        <label class="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="text-[10px] font-bold uppercase text-indigo-600">Day</span>
+          <input type="date" x-model="billableDate" @change="billableMonth = monthOf(billableDate)" class="bg-transparent text-[11px] font-bold focus:outline-none text-right" />
+        </label>
+        <label class="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="text-[10px] font-bold uppercase text-emerald-600">Month</span>
+          <input type="month" x-model="billableMonth" class="bg-transparent text-[11px] font-bold focus:outline-none text-right" />
+        </label>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 mb-3 shrink-0">
+        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80"><span class="text-[10px] font-bold uppercase text-emerald-700 block">Billable</span><span class="font-display text-sm font-extrabold text-emerald-950" x-text="fmtH(matrix.grandBillable)"></span></div>
+        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200/80"><span class="text-[10px] font-bold uppercase text-amber-700 block">Non-Billable</span><span class="font-display text-sm font-extrabold text-amber-950" x-text="fmtH(matrix.grandNon)"></span></div>
+        <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200/80"><span class="text-[10px] font-bold uppercase text-indigo-700 block">Billability %</span><span class="font-display text-sm font-extrabold text-indigo-950" x-text="matrix.pct + '%'"></span></div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 overflow-auto flex-1 bg-white">
+        <table class="w-full text-[11px] border-collapse">
+          <thead class="bg-slate-50 border-b border-slate-200">
+            <tr>
+              <th class="px-2.5 py-2 text-left font-extrabold text-slate-700 sticky left-0 bg-slate-50">Project</th>
+              <template x-for="e in employeeNames" :key="e"><th class="px-2 py-2 text-right font-extrabold text-slate-700 whitespace-nowrap" x-text="e.split(' ')[0]"></th></template>
+              <th class="px-2.5 py-2 text-right font-extrabold text-emerald-700 bg-emerald-50/60">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template x-for="r in matrix.rows" :key="r.project">
+              <tr class="border-t border-slate-100 hover:bg-slate-50/80">
+                <td class="px-2.5 py-2 font-bold text-slate-900 whitespace-nowrap sticky left-0 bg-white" x-text="r.project"></td>
+                <template x-for="(v, i) in r.cells" :key="i">
+                  <td class="px-2 py-2 text-right font-bold whitespace-nowrap" :class="v > 0 ? 'text-indigo-700' : 'text-slate-300'" x-text="v > 0 ? fmtH(v) : '—'"></td>
+                </template>
+                <td class="px-2.5 py-2 text-right font-extrabold text-emerald-700 whitespace-nowrap bg-emerald-50/40" x-text="fmtH(r.billable)"></td>
+              </tr>
+            </template>
+          </tbody>
+          <tfoot class="bg-slate-100 border-t-2 border-slate-200">
+            <tr>
+              <td class="px-2.5 py-2 font-extrabold text-slate-900 sticky left-0 bg-slate-100">Total Billable</td>
+              <template x-for="(v, i) in matrix.colTotals" :key="i"><td class="px-2 py-2 text-right font-extrabold text-slate-900 whitespace-nowrap" x-text="fmtH(v)"></td></template>
+              <td class="px-2.5 py-2 text-right font-extrabold text-emerald-800 bg-emerald-100/70" x-text="fmtH(matrix.grandBillable)"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Employee Check-In, Create & Switch Staff -->
+  <div x-show="modals.profile" class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] px-3 pb-3 sm:px-4 sm:pb-5" @click.self="modals.profile = false">
+    <div class="w-full max-w-[452px] bg-white rounded-[28px] px-6 pt-4 drawer-safe shadow-2xl border border-slate-100 sheet-enter max-h-[88vh] flex flex-col">
+      <div class="w-11 h-1.5 bg-slate-200 rounded-full mx-auto mb-5 shrink-0"></div>
+      <div class="flex items-start justify-between gap-3 shrink-0">
+        <div>
+          <h3 class="font-display text-xl font-extrabold text-slate-900">Employees & Check-In</h3>
+          <p class="text-xs text-slate-500 mt-1">Create a new employee or tap any staff member to switch.</p>
+        </div>
+        <button type="button" @click="modals.profile = false" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 shrink-0">✕</button>
+      </div>
+
+      <!-- Create new employee form -->
+      <form @submit.prevent="submitEmployee()" class="mt-4 p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200/80 space-y-2 shrink-0">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-900">+ Create New Employee</span>
+          <label class="flex items-center gap-1.5 text-[11px] font-semibold text-indigo-900 cursor-pointer">
+            <input type="checkbox" x-model="switchAfterCreate" class="accent-indigo-600 rounded" />
+            <span>Switch after adding</span>
+          </label>
+        </div>
+        <div class="flex gap-2">
+          <input type="text" x-model="newEmployeeName" required placeholder="Enter employee name…"
+            class="flex-1 px-3.5 py-2 rounded-xl bg-white border border-indigo-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-display font-bold text-xs shrink-0 shadow-sm">+ Create</button>
+        </div>
+      </form>
+
+      <!-- Staff list for switching / deleting -->
+      <div class="space-y-2 mt-3.5 overflow-y-auto flex-1 pr-0.5">
+        <template x-for="e in employeeNames" :key="e">
+          <div class="w-full flex items-center justify-between p-3 rounded-2xl border transition gap-2"
+            :class="currentUser === e ? 'border-indigo-600 bg-indigo-50' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'">
+            <button type="button" @click="pickUser(e)" class="flex items-center gap-3 min-w-0 flex-1 text-left">
+              <span class="w-9 h-9 rounded-xl bg-gradient-to-tr text-white font-bold text-xs flex items-center justify-center shrink-0" :class="gradOf(e)" x-text="initials(e)"></span>
+              <span class="min-w-0">
+                <span class="block text-sm font-bold text-slate-900 truncate" x-text="e"></span>
+                <span class="block text-[11px] text-slate-500" x-text="profileInfo(e)"></span>
+              </span>
+            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" @click="pickUser(e)"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition"
+                :class="currentUser === e ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:border-indigo-300'"
+                x-text="currentUser === e ? 'Active ✓' : 'Switch'"></button>
+              <button x-show="!DEFAULT_EMPLOYEES.includes(e)" type="button" @click="removeEmployee(e)" title="Remove custom employee"
+                class="px-2 py-1 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-bold">✕</button>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notes editor -->
+  <div x-show="modals.note" class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] px-3 pb-3 sm:px-4 sm:pb-5" @click.self="modals.note = false">
+    <div class="w-full max-w-[452px] bg-white rounded-[28px] px-6 pt-4 drawer-safe shadow-2xl border border-slate-100 sheet-enter max-h-[90vh] overflow-y-auto">
+      <div class="w-11 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display text-xl font-extrabold text-slate-900" x-text="noteForm.id ? 'Edit Note' : 'New Note'"></h3>
+        <button type="button" @click="modals.note = false" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500">✕</button>
+      </div>
+      <p x-show="noteLocked" class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3" x-text="'🔒 Only ' + noteForm.author + ' can edit this note'"></p>
+      <input type="text" x-model="noteForm.title" :disabled="noteLocked" placeholder="Title"
+        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60" />
+      <textarea x-model="noteForm.body" :disabled="noteLocked" rows="7" placeholder="Write your note…"
+        class="w-full mt-2.5 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"></textarea>
+      <div class="flex items-center gap-2 mt-3">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mr-1">Color</span>
+        <template x-for="c in Object.keys(NOTE_COLORS)" :key="c">
+          <button type="button" @click="noteForm.color = c" :disabled="noteLocked"
+            class="w-6 h-6 rounded-full border-2 transition" :class="[ 'bg-' + c + '-500', noteForm.color === c ? 'border-slate-900 scale-110' : 'border-white' ]"></button>
+        </template>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-5 pb-1">
+        <button type="button" @click="removeNote()" x-show="noteForm.id && !noteLocked"
+          class="py-3 rounded-2xl bg-rose-50 text-rose-700 border border-rose-200 text-sm font-bold">Delete</button>
+        <button type="button" @click="saveNote()" :disabled="noteLocked"
+          class="py-3 rounded-2xl bg-indigo-600 text-white text-sm font-bold shadow-lg shadow-indigo-600/25 disabled:opacity-50"
+          :class="noteForm.id && !noteLocked ? '' : 'col-span-2'">Save Note</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6 AM morning briefing -->
+  <div x-show="modals.morning" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-[2px] px-4" @click.self="modals.morning = false">
+    <div class="w-full max-w-[432px] bg-white rounded-[28px] p-6 shadow-2xl border border-slate-100 card-enter max-h-[85vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xs font-extrabold shrink-0">6AM</div>
+          <div>
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Daily Morning Briefing</p>
+            <h3 class="font-display text-lg font-extrabold text-slate-900 leading-tight">Pending Tasks for Today</h3>
+          </div>
+        </div>
+        <button type="button" @click="modals.morning = false" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 shrink-0">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 mb-3" x-text="morningSub"></p>
+      <div class="space-y-2 overflow-y-auto pr-0.5 flex-1 max-h-[52vh]">
+        <template x-for="t in pendingScope" :key="t.id">
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/90 flex items-start justify-between gap-2.5">
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-slate-900 truncate" x-text="t.title"></p>
+              <p class="text-[11px] text-slate-500 mt-0.5" x-text="'📁 ' + projOf(t) + ' · ' + t.assignee + ' · ' + fmtH(hoursOf(t))"></p>
+            </div>
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0" x-text="pctOf(t) + '%'"></span>
+          </div>
+        </template>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-4 mt-3 border-t border-slate-100">
+        <button type="button" @click="testMorning()" class="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold">Test 6 AM Popup</button>
+        <button type="button" @click="modals.morning = false; go('pending')" class="py-2.5 px-3 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm">Open Pending List</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div x-show="toastOn" x-transition.opacity.duration.300ms class="fixed top-5 left-1/2 -translate-x-1/2 z-[60] pointer-events-none">
+    <div class="bg-slate-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl border border-white/10 flex items-center gap-2 whitespace-nowrap">
+      <span x-text="toastIcon"></span><span x-text="toastMsg"></span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ APP LOGIC (Alpine.js + Firebase) ============================ -->
+<script>
+  // ---------- 1. CONFIG ----------
+  const DEFAULT_EMPLOYEES = ["Rahoof", "Fidha Nasreen", "Suhail", "Ashraf", "Anwar"];
+  const THEMES = {
+    "Rahoof": "from-indigo-500 to-blue-600",
+    "Fidha Nasreen": "from-fuchsia-500 to-pink-600",
+    "Suhail": "from-emerald-500 to-teal-600",
+    "Ashraf": "from-amber-500 to-orange-600",
+    "Anwar": "from-cyan-500 to-sky-600"
+  };
+  const FALLBACK_GRADS = ["from-indigo-500 to-blue-500", "from-emerald-500 to-teal-500", "from-fuchsia-500 to-pink-500", "from-amber-500 to-orange-500", "from-cyan-500 to-sky-500"];
+  const DEFAULT_PROJECTS = ["General / Internal", "Client Delivery", "Web & App Development"];
+  const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const NOTE_COLORS = {
+    indigo: "bg-indigo-50 border-indigo-200",
+    amber: "bg-amber-50 border-amber-200",
+    emerald: "bg-emerald-50 border-emerald-200",
+    rose: "bg-rose-50 border-rose-200",
+    cyan: "bg-cyan-50 border-cyan-200"
+  };
+  const PRIO = {
+    high: ["🔥 High", "bg-rose-50 text-rose-600 border-rose-200/70"],
+    low: ["✨ Quick Win", "bg-emerald-50 text-emerald-600 border-emerald-200/70"],
+    normal: ["⚡ Normal", "bg-indigo-50 text-indigo-600 border-indigo-200/70"]
+  };
+  const FIREBASE = {
+    apiKey: "AIzaSyBYGEGKoW7_v0fZs25Qj2nI4Qi3AKIDuCA",
+    authDomain: "taskity-demo.firebaseapp.com",
+    projectId: "taskity-demo",
+    storageBucket: "taskity-demo.firebasestorage.app",
+    messagingSenderId: "372618123312",
+    appId: "1:372618123312:web:dec2f90ea355e265baf5f5",
+    measurementId: "G-KGVVMLHCJ4"
+  };
+  const FB_APP = "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  const FB_FS = "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // ---------- 2. DATE / FORMAT / DATA HELPERS ----------
+  const pad = n => String(n).padStart(2, "0");
+  const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const TODAY = isoOf(new Date());
+  const THIS_MONTH = TODAY.slice(0, 7);
+  const parseISO = s => { const [y, m, d] = (s || TODAY).split("-").map(Number); return new Date(y, m - 1, d); };
+  const addDays = (s, n) => { const d = parseISO(s); d.setDate(d.getDate() + n); return isoOf(d); };
+  const monthOf = s => (s || TODAY).slice(0, 7);
+  const r2 = n => Math.round(n * 100) / 100;
+  const sameUser = (a, b) => (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
+  const fmtDate = s => s ? parseISO(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+  const fmtTs = ms => ms ? new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+  const fmtMonth = m => { const [y, mo] = (m || THIS_MONTH).split("-").map(Number); return new Date(y, mo - 1, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" }); };
+  const fmtH = h => `${Number(h || 0).toFixed(2)}h`;
+  const relDay = s => {
+    const diff = Math.round((parseISO(s) - parseISO(TODAY)) / 864e5);
+    if (diff === 0) return "Today";
+    if (diff === 1) return "Tomorrow";
+    if (diff === -1) return "Yesterday";
+    return parseISO(s).toLocaleDateString("en-US", { weekday: "long" });
+  };
+  const initials = n => n ? n.trim().split(/\s+/).slice(0, 2).map(p => p[0].toUpperCase()).join("") : "?";
+  const gradOf = n => {
+    if (THEMES[n]) return THEMES[n];
+    let h = 0;
+    for (const c of n || "") h = c.charCodeAt(0) + ((h << 5) - h);
+    return FALLBACK_GRADS[Math.abs(h) % FALLBACK_GRADS.length];
+  };
+  const hoursOf = t => {
+    if (t.hours !== undefined && t.hours !== null && t.hours !== "" && !isNaN(Number(t.hours))) return r2(Number(t.hours));
+    if (t.startTime && t.endTime) {
+      const [sh, sm] = t.startTime.split(":").map(Number);
+      const [eh, em] = t.endTime.split(":").map(Number);
+      let diff = (eh * 60 + em) - (sh * 60 + sm);
+      if (diff < 0) diff += 1440;
+      return r2(diff / 60);
+    }
+    return 0;
+  };
+  const billableHrs = t => t.billable === false ? 0 : hoursOf(t);
+  const projOf = t => (t.project || "").trim() || DEFAULT_PROJECTS[0];
+  const isDone = t => Number(t.progress || 0) === 100;
+  const pctOf = t => Number(t.progress || 0);
+  const prio = t => PRIO[t.priority] || PRIO.normal;
+  const recBadge = t => {
+    if (!(t.isRecurring || (t.recurrenceType && t.recurrenceType !== "none"))) return "";
+    const ty = t.recurrenceType || "daily";
+    if (ty === "specific_days") return `✅ ${(t.specificDays || []).map(d => WEEKDAYS[d]).join(", ") || "Specific Days"}`;
+    return { daily: "🔁 Daily", weekly: "📅 Weekly", monthly: "🗓️ Monthly" }[ty] || "🔁 Recurring";
+  };
+  const progMeta = p => p === 100
+    ? { label: "Done", color: "#10b981", text: "text-emerald-600", badge: "bg-emerald-50 text-emerald-700 border-emerald-200" }
+    : p > 0
+      ? { label: "Active", color: "#4f46e5", text: "text-indigo-600", badge: "bg-indigo-50 text-indigo-700 border-indigo-200" }
+      : { label: "To Do", color: "#94a3b8", text: "text-slate-500", badge: "bg-slate-100 text-slate-600 border-slate-200" };
+
+  // Generates the dates a task occurs on
+  function occurrences(date, recurring, type, days = []) {
+    const start = parseISO(date || TODAY);
+    if (!recurring) return [isoOf(start)];
+    const wd0 = start.getDay(), dom0 = start.getDate();
+    const set = new Set((days || []).map(Number));
+    if (type === "specific_days" && set.size === 0) set.add(wd0);
+    const span = type === "monthly" ? 183 : type === "weekly" ? 56 : 14;
+    const out = [];
+    for (let i = 0; i < span; i++) {
+      const c = new Date(start);
+      c.setDate(start.getDate() + i);
+      const ok = type === "daily"
+        || (type === "weekly" && c.getDay() === wd0)
+        || (type === "monthly" && c.getDate() === dom0)
+        || (type === "specific_days" && set.has(c.getDay()));
+      if (ok) out.push(isoOf(c));
+    }
+    return out.length ? out : [isoOf(start)];
+  }
+
+  // ---------- 3. LOCAL STORAGE ----------
+  const readLS = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (e) { return fallback; } };
+  const writeLS = (key, v) => localStorage.setItem(key, JSON.stringify(v));
+  writeLS("taskity_fallback_tasks", readLS("taskity_fallback_tasks", []).filter(t =>
+    !String(t.id || "").startsWith("demo-") && !["Alex Rivera", "Maya Lin", "Jordan Vance", "Samira Patel"].includes(t.assignee)));
+
+  const initialProjects = () => {
+    const saved = readLS("taskity_projects", []);
+    return saved.length ? saved : DEFAULT_PROJECTS.map((name, i) => ({ id: `default-proj-${i}`, name }));
+  };
+  const initialEmployees = () => {
+    const saved = readLS("taskity_employees", []);
+    return saved.length ? saved : DEFAULT_EMPLOYEES.map((name, i) => ({ id: `default-emp-${i}`, name }));
+  };
+  const storedUser = (localStorage.getItem("taskity_user") || "").trim();
+
+  // Shared helpers exposed to the Alpine templates
+  const H = {
+    DEFAULT_EMPLOYEES, DEFAULT_PROJECTS, WEEKDAYS, NOTE_COLORS, TODAY, THIS_MONTH,
+    fmtDate, fmtTs, fmtMonth, fmtH, relDay, initials, gradOf, hoursOf, billableHrs,
+    projOf, isDone, pctOf, monthOf, sameUser, progMeta, recBadge, prio
+  };
+
+  // Firebase handles (set once the modules load)
+  let DB = null, FS = null;
+
+  // ---------- 4. ALPINE COMPONENT ----------
+  document.addEventListener("alpine:init", () => {
+    Alpine.data("taskity", () => ({
+      ...H,
+
+      // ----- state -----
+      tab: "tasks",
+      filter: "all",
+      selectedDate: TODAY,
+      billableDate: TODAY,
+      billableMonth: THIS_MONTH,
+      summaryTab: "employees",
+      reportPeriod: "month",
+      employees: initialEmployees(),
+      currentUser: storedUser,
+      newAssignee: storedUser || DEFAULT_EMPLOYEES[0],
+      newEmployeeName: "",
+      switchAfterCreate: true,
+      inlineEmpOpen: false,
+      inlineEmpName: "",
+      inlineProjOpen: false,
+      inlineProjName: "",
+      projects: initialProjects(),
+      tasks: [],
+      notes: [],
+      useLocal: false,
+      notesLocal: false,
+      loading: true,
+      syncCls: "w-2 h-2 rounded-full bg-indigo-400 animate-pulse shrink-0",
+      syncText: "Connecting...",
+      expanded: {},
+      drag: {},
+      modals: { task: false, projects: false, report: false, profile: false, morning: false, note: false },
+      form: {},
+      editingId: null,
+      editingSeries: false,
+      editScope: "single",
+      saving: false,
+      newProjectName: "",
+      noteForm: { id: null, title: "", body: "", color: "indigo", author: "" },
+      noteSearch: "",
+      dash: { range: "month", from: TODAY, to: TODAY, person: "all", status: "all" },
+      ranges: [
+        { v: "today", l: "Today" },
+        { v: "week", l: "Last 7 days" },
+        { v: "month", l: "This month" },
+        { v: "all", l: "All time" },
+        { v: "custom", l: "Custom" }
+      ],
+      chipList: [
+        { v: "all", l: "All Team" },
+        { v: "mine", l: "My Tasks" },
+        { v: "active", l: "In Progress" },
+        { v: "done", l: "Completed" }
+      ],
+      navItems: [
+        { v: "dashboard", icon: "📊", l: "Dashboard" },
+        { v: "tasks", icon: "✅", l: "Tasks" },
+        { v: "pending", icon: "⏳", l: "Pending" },
+        { v: "notes", icon: "📝", l: "Notes" }
+      ],
+      toastOn: false,
+      toastMsg: "",
+      toastIcon: "✅",
+      toastTimer: null,
+      canInstall: false,
+      deferredPrompt: null,
+
+      // ----- lifecycle -----
+      init() {
+        this.form = this.blankForm();
+        this.$watch("currentUser", v => {
+          if (v) localStorage.setItem("taskity_user", v);
+          else localStorage.removeItem("taskity_user");
+          if (v) this.newAssignee = v;
+        });
+        window.addEventListener("beforeinstallprompt", e => {
+          e.preventDefault();
+          this.deferredPrompt = e;
+          this.canInstall = true;
+        });
+        this.initFirebase();
+        setInterval(() => this.checkMorning(), 30000);
+        setTimeout(() => this.checkMorning(), 700);
+        if (!this.currentUser) setTimeout(() => (this.modals.profile = true), 500);
+      },
+
+      // ----- getters -----
+      get employeeNames() {
+        const s = new Set(DEFAULT_EMPLOYEES);
+        this.employees.forEach(e => e.name && s.add(e.name.trim()));
+        this.tasks.forEach(t => t.assignee && s.add(t.assignee.trim()));
+        if (this.currentUser) s.add(this.currentUser.trim());
+        return [...s];
+      },
+      get projectNames() {
+        const s = new Set(DEFAULT_PROJECTS);
+        this.projects.forEach(p => p.name && s.add(p.name.trim()));
+        this.tasks.forEach(t => t.project && s.add(t.project.trim()));
+        return [...s];
+      },
+      get userFirst() { return this.currentUser ? this.currentUser.split(" ")[0] : ""; },
+      get pendingScope() {
+        return this.tasks
+          .filter(t => !isDone(t) && t.date && t.date <= TODAY && (!this.currentUser || sameUser(t.assignee, this.currentUser)))
+          .sort((a, b) => (a.date || "").localeCompare(b.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
+      },
+      get pendingSub() { return this.currentUser ? `${this.currentUser}'s unfinished queue` : "Due & unfinished tasks across team"; },
+      get carryCount() { return this.tasks.filter(t => this.isCarry(t)).length; },
+      get carryText() {
+        const n = this.carryCount;
+        return `${this.userFirst ? this.userFirst + ": " : ""}${n} unfinished ${n === 1 ? "task" : "tasks"} from earlier dates`;
+      },
+      get listTasks() {
+        const pending = this.tab === "pending";
+        let list = pending ? this.pendingScope : this.tasks.filter(t => t.date === this.selectedDate || this.isCarry(t));
+        const f = this.filter;
+        if (!pending) {
+          if (f === "mine") list = list.filter(t => sameUser(t.assignee, this.currentUser));
+          else if (f === "active") list = list.filter(t => pctOf(t) > 0 && pctOf(t) < 100);
+          else if (f === "done") list = list.filter(t => isDone(t));
+          else if (f.startsWith("emp:")) list = list.filter(t => t.assignee === f.slice(4));
+          else if (f.startsWith("proj:")) list = list.filter(t => projOf(t) === f.slice(5));
+        }
+        if (pending) return list;
+        return list.sort((a, b) => (Number(this.isCarry(b)) - Number(this.isCarry(a))) || (b.createdAt || 0) - (a.createdAt || 0));
+      },
+      get emptyLabel() {
+        if (this.tab === "pending") return this.currentUser ? `No pending tasks for ${this.currentUser}` : "No unfinished pending tasks";
+        if (this.filter.startsWith("proj:")) return `No tasks under "${this.filter.slice(5)}" on this day`;
+        if (this.filter.startsWith("emp:")) return `No tasks for ${this.filter.slice(4)} on this day`;
+        if (this.filter === "mine" && this.currentUser) return `No tasks for ${this.currentUser} on this day or pending`;
+        return "No tasks scheduled for this day";
+      },
+      get pulse() {
+        const day = this.tasks.filter(t => t.date === this.selectedDate);
+        const done = day.filter(t => isDone(t)).length;
+        const avg = day.length ? Math.round(day.reduce((s, t) => s + pctOf(t), 0) / day.length) : 0;
+        return { sub: `${relDay(this.selectedDate)}'s Team Pulse`, heading: fmtDate(this.selectedDate), pct: avg, frac: `${done} of ${day.length} done` };
+      },
+      get dayStrip() {
+        const days = [];
+        for (let o = -1; o <= 13; o++) days.push(addDays(TODAY, o));
+        if (!days.includes(this.selectedDate)) days.unshift(this.selectedDate);
+        return days.map(iso => {
+          const d = parseISO(iso);
+          const dayTasks = this.tasks.filter(t => t.date === iso);
+          const sel = iso === this.selectedDate;
+          const allDone = dayTasks.length > 0 && dayTasks.every(t => isDone(t));
+          const short = iso === TODAY ? "TODAY" : iso === addDays(TODAY, 1) ? "TMRW" : d.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
+          return {
+            iso, short, num: d.getDate(), sel,
+            dot: allDone ? "bg-emerald-400" : dayTasks.length ? (sel ? "bg-indigo-600" : "bg-cyan-400") : "bg-transparent"
+          };
+        });
+      },
+      get billScope() {
+        const f = this.filter;
+        let label = "Team";
+        let pred = () => true;
+        if (f.startsWith("proj:")) {
+          const p = f.slice(5);
+          label = p;
+          pred = t => projOf(t) === p;
+        } else if (f.startsWith("emp:")) {
+          const e = f.slice(4);
+          label = e.split(" ")[0];
+          pred = t => t.assignee === e;
+        } else if (f === "mine" && this.currentUser) {
+          const me = this.currentUser;
+          label = me.split(" ")[0];
+          pred = t => sameUser(t.assignee, me);
+        }
+        return { label, ...this.hrsFor(pred) };
+      },
+      get billRows() {
+        if (this.summaryTab === "projects") {
+          return this.projectNames.map(p => ({ key: p, label: p, icon: "📁", cls: "bg-cyan-100 text-cyan-800", ...this.hrsFor(t => projOf(t) === p) }));
+        }
+        return this.employeeNames.map(e => ({
+          key: e, label: e, icon: initials(e), cls: `bg-gradient-to-tr ${gradOf(e)} text-white`,
+          ...this.hrsFor(t => t.assignee === e)
+        }));
+      },
+      get reportTasks() {
+        return this.tasks.filter(t => {
+          if (this.reportPeriod === "day") return t.date === this.billableDate;
+          if (this.reportPeriod === "month") return monthOf(t.date) === this.billableMonth;
+          return true;
+        });
+      },
+      get reportLabel() {
+        if (this.reportPeriod === "day") return `Day: ${fmtDate(this.billableDate)} · Billable hours per project vs employee`;
+        if (this.reportPeriod === "month") return `Month: ${fmtMonth(this.billableMonth)} · Billable hours per project vs employee`;
+        return "All recorded dates · Billable hours per project vs employee";
+      },
+      get matrix() {
+        const tasks = this.reportTasks;
+        const emps = this.employeeNames;
+        const rows = this.projectNames.map(p => {
+          const inProj = tasks.filter(t => projOf(t) === p);
+          const cells = emps.map(e => r2(inProj.filter(t => t.assignee === e && t.billable !== false).reduce((s, t) => s + hoursOf(t), 0)));
+          const billable = r2(inProj.filter(t => t.billable !== false).reduce((s, t) => s + hoursOf(t), 0));
+          const nonBillable = r2(inProj.filter(t => t.billable === false).reduce((s, t) => s + hoursOf(t), 0));
+          return { project: p, cells, billable, nonBillable };
+        });
+        const colTotals = emps.map((_, i) => r2(rows.reduce((s, r) => s + r.cells[i], 0)));
+        const grandBillable = r2(rows.reduce((s, r) => s + r.billable, 0));
+        const grandNon = r2(rows.reduce((s, r) => s + r.nonBillable, 0));
+        const total = grandBillable + grandNon;
+        return { rows, colTotals, grandBillable, grandNon, pct: total ? Math.round((grandBillable / total) * 100) : 0 };
+      },
+      get hoursBadge() {
+        return `${fmtH(this.form.hours)} ${this.form.billable ? "Billable" : "Non-Billable"}`;
+      },
+      get occCount() { return occurrences(this.form.date, this.form.recurring, this.form.recType, this.form.days).length; },
+      get noteLocked() {
+        const f = this.noteForm;
+        return Boolean(f.id && f.author && this.currentUser && !sameUser(f.author, this.currentUser));
+      },
+      get filteredNotes() {
+        const q = this.noteSearch.trim().toLowerCase();
+        return this.notes
+          .filter(n => !q || `${n.title} ${n.body} ${n.author}`.toLowerCase().includes(q))
+          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      },
+      get dashTasks() {
+        const { range, from, to, person } = this.dash;
+        return this.tasks.filter(t => {
+          if (person !== "all" && !sameUser(t.assignee, person)) return false;
+          const d = t.date || "";
+          if (range === "today") return d === TODAY;
+          if (range === "week") return d >= addDays(TODAY, -6) && d <= TODAY;
+          if (range === "month") return monthOf(d) === THIS_MONTH;
+          if (range === "custom") return (!from || d >= from) && (!to || d <= to);
+          return true;
+        });
+      },
+      get dashLabel() {
+        if (this.dash.range === "custom") return `${fmtDate(this.dash.from)} → ${fmtDate(this.dash.to)}`;
+        return this.ranges.find(r => r.v === this.dash.range)?.l || "";
+      },
+      get dashOverdue() {
+        return this.tasks.filter(t => !isDone(t) && t.date && t.date < TODAY &&
+          (this.dash.person === "all" || sameUser(t.assignee, this.dash.person))).length;
+      },
+      get dashStats() {
+        const list = this.dashTasks;
+        const done = list.filter(t => isDone(t)).length;
+        return {
+          total: list.length,
+          done,
+          pending: list.length - done,
+          avg: list.length ? Math.round(list.reduce((s, t) => s + pctOf(t), 0) / list.length) : 0,
+          billable: r2(list.reduce((s, t) => s + billableHrs(t), 0))
+        };
+      },
+      get dashPeople() { return this.dash.person === "all" ? this.employeeNames : [this.dash.person]; },
+      get dashOwners() {
+        return this.dashPeople.map(n => {
+          const mine = this.dashTasks.filter(t => sameUser(t.assignee, n));
+          const done = mine.filter(t => isDone(t)).length;
+          return {
+            name: n, total: mine.length, done, pending: mine.length - done,
+            avg: mine.length ? Math.round(mine.reduce((s, t) => s + pctOf(t), 0) / mine.length) : 0,
+            pct: mine.length ? Math.round((done / mine.length) * 100) : 0,
+            billable: r2(mine.reduce((s, t) => s + billableHrs(t), 0))
+          };
+        });
+      },
+      get dashGroups() {
+        const st = this.dash.status;
+        return this.dashPeople.map(n => {
+          const list = this.dashTasks
+            .filter(t => sameUser(t.assignee, n) && (st === "done" ? isDone(t) : st === "pending" ? !isDone(t) : true))
+            .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
+          return { name: n, initials: initials(n), grad: `bg-gradient-to-tr ${gradOf(n)} text-white`, tasks: list, count: list.length };
+        }).filter(g => g.count > 0);
+      },
+      get morningSub() {
+        const n = this.pendingScope.length;
+        const who = this.currentUser ? ` for ${this.currentUser}` : "";
+        return n
+          ? `${n} pending task${n === 1 ? "" : "s"}${who} on ${fmtDate(TODAY)}.`
+          : `All caught up${who} for ${fmtDate(TODAY)} — no pending tasks.`;
+      },
+
+      // ----- small UI helpers -----
+      toast(msg, icon = "✅") {
+        this.toastMsg = msg;
+        this.toastIcon = icon;
+        this.toastOn = true;
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => (this.toastOn = false), 2400);
+      },
+      setSync(mode, text) {
+        const m = { live: ["bg-emerald-400", "Live Sync"], local: ["bg-amber-400", "Local Mode"], wait: ["bg-indigo-400 animate-pulse", "Syncing..."] }[mode];
+        this.syncCls = `w-2 h-2 rounded-full shrink-0 ${m[0]}`;
+        this.syncText = text || m[1];
+      },
+      flipLocal(text) { this.useLocal = true; this.setSync("local", text); },
+      go(tab) { this.tab = tab; window.scrollTo({ top: 0, behavior: "smooth" }); },
+      setDay(iso) {
+        if (!iso) return;
+        this.selectedDate = iso;
+        this.billableDate = iso;
+        this.billableMonth = monthOf(iso);
+        if (this.tab === "pending") this.tab = "tasks";
+      },
+      toggle(id) { this.expanded[id] = !this.expanded[id]; },
+      chipCls(v) {
+        const on = this.filter === v;
+        const base = "whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition shrink-0 ";
+        if (v.startsWith("emp:")) return base + (on ? "bg-indigo-600 text-white shadow-sm" : "bg-white text-slate-600 border border-slate-200");
+        if (v.startsWith("proj:")) return base + (on ? "bg-cyan-700 text-white shadow-sm" : "bg-cyan-50/70 text-cyan-900 border border-cyan-200");
+        return base + (on ? "bg-slate-900 text-white shadow-sm" : "bg-white text-slate-600 border border-slate-200");
+      },
+      isCarry(t) {
+        if (isDone(t) || !t.date || t.date > TODAY) return false;
+        if (this.currentUser && !sameUser(t.assignee, this.currentUser)) return false;
+        const cap = this.selectedDate < TODAY ? this.selectedDate : TODAY;
+        return t.date < cap;
+      },
+      canEdit(t) { return !this.currentUser || sameUser(t.assignee, this.currentUser); },
+      assignedBy(t) { return t.createdBy && t.createdBy !== t.assignee ? `Assigned by ${t.createdBy}` : "Daily deliverable"; },
+      profileInfo(e) {
+        const today = this.tasks.filter(t => t.date === TODAY && t.assignee === e).length;
+        const pending = this.tasks.filter(t => !isDone(t) && t.date && t.date <= TODAY && t.assignee === e).length;
+        return `${today} today · ${pending} pending`;
+      },
+      projStats(name) {
+        const ts = this.tasks.filter(t => projOf(t) === name);
+        return `${ts.length} tasks · ${fmtH(ts.reduce((s, t) => s + billableHrs(t), 0))} billable`;
+      },
+      noteColor(n) { return NOTE_COLORS[n.color] || NOTE_COLORS.indigo; },
+      hrsFor(pred) {
+        let day = 0, month = 0;
+        for (const t of this.tasks) {
+          if (!pred(t)) continue;
+          const b = billableHrs(t);
+          if (t.date === this.billableDate) day += b;
+          if (monthOf(t.date) === this.billableMonth) month += b;
+        }
+        return { day: r2(day), month: r2(month) };
+      },
+      pickUser(e) {
+        this.currentUser = e;
+        this.newAssignee = e;
+        this.modals.profile = false;
+        this.toast(`Switched to ${e} — other staff tasks locked`, "🔒");
+      },
+      switchProject(name) {
+        this.filter = `proj:${name}`;
+        this.tab = "tasks";
+        this.modals.projects = false;
+        this.toast(`Viewing project "${name}"`, "📁");
+      },
+      async installApp() {
+        if (!this.deferredPrompt) return;
+        this.deferredPrompt.prompt();
+        const { outcome } = await this.deferredPrompt.userChoice;
+        if (outcome === "accepted") this.canInstall = false;
+        this.deferredPrompt = null;
+      },
+
+      // ----- Firebase -----
+      async initFirebase() {
+        try {
+          const [appMod, fs] = await Promise.all([import(FB_APP), import(FB_FS)]);
+          DB = fs.getFirestore(appMod.initializeApp(FIREBASE));
+          FS = fs;
+
+          fs.onSnapshot(fs.query(fs.collection(DB, "employees"), fs.orderBy("createdAt", "asc")),
+            snap => {
+              const remote = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              if (remote.length) { this.employees = remote; this.saveEmployees(); }
+            },
+            err => console.warn("Employees listener:", err.code));
+
+          fs.onSnapshot(fs.query(fs.collection(DB, "projects"), fs.orderBy("createdAt", "asc")),
+            snap => {
+              const remote = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              if (remote.length) { this.projects = remote; this.saveProjects(); }
+            },
+            err => console.warn("Projects listener:", err.code));
+
+          fs.onSnapshot(fs.query(fs.collection(DB, "tasks"), fs.orderBy("createdAt", "desc")),
+            snap => {
+              this.useLocal = false;
+              this.loading = false;
+              this.tasks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              this.setSync("live");
+            },
+            err => {
+              console.error("Tasks listener:", err.code, err.message);
+              this.goLocal(err.code === "permission-denied" ? "Rules Blocked" : "Local Mode");
+            });
+
+          fs.onSnapshot(fs.query(fs.collection(DB, "notes"), fs.orderBy("updatedAt", "desc")),
+            snap => {
+              this.notesLocal = false;
+              this.notes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            },
+            err => { console.warn("Notes listener:", err.code); this.useLocalNotes(); });
+        } catch (err) {
+          console.error("Firebase init failed:", err);
+          this.goLocal("Local Mode");
+          this.useLocalNotes();
+        }
+      },
+      goLocal(text) {
+        this.useLocal = true;
+        this.loading = false;
+        this.tasks = readLS("taskity_fallback_tasks", []);
+        this.setSync("local", text);
+      },
+      useLocalNotes() {
+        this.notesLocal = true;
+        this.notes = readLS("taskity_notes", []);
+      },
+      saveEmployees() { writeLS("taskity_employees", this.employees); },
+      saveProjects() { writeLS("taskity_projects", this.projects); },
+      saveLocalTasks() { writeLS("taskity_fallback_tasks", this.tasks); },
+      saveLocalNotes() { writeLS("taskity_notes", this.notes); },
+
+      // ----- Employees (Create, Switch & Remove) -----
+      async createEmployee(name) {
+        const clean = (name || "").trim();
+        if (!clean) return null;
+        const existing = this.employeeNames.find(e => e.toLowerCase() === clean.toLowerCase());
+        if (existing) { this.toast(`Employee "${existing}" already exists`, "ℹ️"); return existing; }
+        const rec = { name: clean, createdBy: this.currentUser || "Admin", createdAt: Date.now() };
+        if (!this.useLocal && DB) {
+          try {
+            const ref = await FS.addDoc(FS.collection(DB, "employees"), rec);
+            this.employees.push({ id: ref.id, ...rec });
+            this.saveEmployees();
+            this.toast(`Employee "${clean}" created`, "👤");
+            return clean;
+          } catch (err) { console.warn("Employee write failed, saved locally:", err); }
+        }
+        this.employees.push({ id: `local-emp-${Date.now()}`, ...rec });
+        this.saveEmployees();
+        this.toast(`Employee "${clean}" created`, "👤");
+        return clean;
+      },
+      async submitEmployee() {
+        const created = await this.createEmployee(this.newEmployeeName);
+        if (!created) return;
+        this.newEmployeeName = "";
+        if (this.switchAfterCreate) {
+          this.pickUser(created);
+        }
+      },
+      async confirmInlineEmployee() {
+        const created = await this.createEmployee(this.inlineEmpName);
+        if (!created) return;
+        this.newAssignee = created;
+        this.inlineEmpName = "";
+        this.inlineEmpOpen = false;
+      },
+      async removeEmployee(name) {
+        if (DEFAULT_EMPLOYEES.includes(name)) { this.toast("Default staff cannot be removed", "ℹ️"); return; }
+        const rec = this.employees.find(e => e.name === name);
+        this.employees = this.employees.filter(e => e.name !== name);
+        this.saveEmployees();
+        if (this.currentUser === name) this.currentUser = "";
+        if (this.newAssignee === name) this.newAssignee = this.employeeNames[0] || DEFAULT_EMPLOYEES[0];
+        if (this.filter === `emp:${name}`) this.filter = "all";
+        if (rec && !this.useLocal && DB && rec.id && !/^(local-|default-)/.test(rec.id)) {
+          try { await FS.deleteDoc(FS.doc(DB, "employees", rec.id)); } catch (e) {}
+        }
+        this.toast(`Removed employee "${name}"`, "🗑️");
+      },
+
+      // ----- Projects (Enter, Switch & Remove) -----
+      async createProject(name) {
+        const clean = (name || "").trim();
+        if (!clean) return null;
+        const existing = this.projectNames.find(p => p.toLowerCase() === clean.toLowerCase());
+        if (existing) { this.toast(`Project "${existing}" already exists`, "ℹ️"); return existing; }
+        const rec = { name: clean, createdBy: this.currentUser || "Team", createdAt: Date.now() };
+        if (!this.useLocal && DB) {
+          try {
+            const ref = await FS.addDoc(FS.collection(DB, "projects"), rec);
+            this.projects.push({ id: ref.id, ...rec });
+            this.saveProjects();
+            this.toast(`Project "${clean}" created`, "📁");
+            return clean;
+          } catch (err) { console.warn("Project write failed, saved locally:", err); }
+        }
+        this.projects.push({ id: `local-proj-${Date.now()}`, ...rec });
+        this.saveProjects();
+        this.toast(`Project "${clean}" saved`, "📁");
+        return clean;
+      },
+      async submitProject() {
+        const created = await this.createProject(this.newProjectName);
+        if (created) {
+          this.newProjectName = "";
+          this.form.project = created;
+        }
+      },
+      async confirmInlineProject() {
+        const created = await this.createProject(this.inlineProjName);
+        if (!created) return;
+        this.form.project = created;
+        this.inlineProjName = "";
+        this.inlineProjOpen = false;
+      },
+      async removeProject(name) {
+        if (DEFAULT_PROJECTS.includes(name)) { this.toast("Default projects cannot be removed", "ℹ️"); return; }
+        const rec = this.projects.find(p => p.name === name);
+        this.projects = this.projects.filter(p => p.name !== name);
+        this.saveProjects();
+        if (this.filter === `proj:${name}`) this.filter = "all";
+        if (rec && !this.useLocal && DB && rec.id && !/^(local-|default-)/.test(rec.id)) {
+          try { await FS.deleteDoc(FS.doc(DB, "projects", rec.id)); } catch (e) {}
+        }
+        this.toast(`Removed project "${name}"`, "🗑️");
+      },
+
+      // ----- Tasks CRUD -----
+      blankForm() {
+        return {
+          project: DEFAULT_PROJECTS[0], title: "", date: TODAY, priority: "normal",
+          recurring: false, recType: "daily", days: [new Date().getDay()], hours: 1.5, billable: true, notes: ""
+        };
+      },
+      newTask() {
+        this.editingId = null;
+        this.editingSeries = false;
+        this.editScope = "single";
+        this.inlineProjOpen = false;
+        this.inlineProjName = "";
+        this.inlineEmpOpen = false;
+        this.inlineEmpName = "";
+        this.form = {
+          ...this.blankForm(),
+          date: this.selectedDate,
+          project: this.filter.startsWith("proj:") ? this.filter.slice(5) : this.projectNames[0],
+          days: [parseISO(this.selectedDate).getDay()]
+        };
+        this.newAssignee = this.currentUser || this.newAssignee || this.employeeNames[0];
+        this.modals.task = true;
+      },
+      openEdit(t) {
+        if (!this.canEdit(t)) { this.toast(`Locked: Only ${t.assignee} can edit this task`, "🔒"); return; }
+        const hasType = Boolean(t.recurrenceType && t.recurrenceType !== "none");
+        this.editingId = t.id;
+        this.editingSeries = Boolean(t.seriesId);
+        this.editScope = "single";
+        this.inlineProjOpen = false;
+        this.inlineProjName = "";
+        this.inlineEmpOpen = false;
+        this.inlineEmpName = "";
+        this.form = {
+          project: projOf(t),
+          title: t.title || "",
+          date: t.date || this.selectedDate,
+          priority: t.priority || "normal",
+          recurring: Boolean(t.isRecurring || hasType),
+          recType: hasType ? t.recurrenceType : "daily",
+          days: t.specificDays?.length ? [...t.specificDays] : [parseISO(t.date || this.selectedDate).getDay()],
+          hours: hoursOf(t) || 1,
+          billable: t.billable !== false,
+          notes: t.notes || ""
+        };
+        this.newAssignee = t.assignee || this.employeeNames[0];
+        this.modals.task = true;
+      },
+      toggleDay(i) {
+        const d = this.form.days;
+        if (d.includes(i)) {
+          if (d.length > 1) this.form.days = d.filter(x => x !== i);
+        } else {
+          this.form.days = [...d, i].sort((a, b) => a - b);
+        }
+      },
+      async saveTask() {
+        if (this.inlineProjOpen && this.inlineProjName.trim()) {
+          await this.confirmInlineProject();
+        }
+        if (this.inlineEmpOpen && this.inlineEmpName.trim()) {
+          await this.confirmInlineEmployee();
+        }
+        const f = this.form;
+        if (!f.title.trim() || !(Number(f.hours) > 0)) return;
+        this.saving = true;
+        try {
+          if (this.editingId) await this.updateTask();
+          else await this.createTasks();
+          this.modals.task = false;
+          this.setDay(f.date);
+        } finally {
+          this.saving = false;
+        }
+      },
+      async createTasks() {
+        const f = this.form;
+        const assignee = this.newAssignee || this.employeeNames[0];
+        const project = (f.project || DEFAULT_PROJECTS[0]).trim();
+        const title = f.title.trim();
+        const type = f.recurring ? f.recType : "none";
+        const hours = Math.max(0.25, r2(Number(f.hours || 1)));
+        const dates = occurrences(f.date, f.recurring, type, f.days);
+
+        const dupes = this.tasks.filter(t =>
+          t.assignee === assignee && dates.includes(t.date) && (t.title || "").trim().toLowerCase() === title.toLowerCase());
+        const dupeDates = new Set(dupes.map(d => d.date));
+        const fresh = dates.filter(d => !dupeDates.has(d));
+        if (fresh.length === 0) { this.toast("Matching task already exists on those dates — skipped duplicate", "ℹ️"); return; }
+        if (dupes.length) this.toast(`Skipped ${dupes.length} duplicate date${dupes.length === 1 ? "" : "s"}`, "ℹ️");
+
+        const seriesId = fresh.length > 1 ? `series-${Date.now()}-${Math.random().toString(36).slice(2, 7)}` : null;
+        const now = Date.now();
+        const docs = fresh.map((date, i) => ({
+          project, title, assignee, date,
+          isRecurring: f.recurring,
+          recurrenceType: type,
+          specificDays: f.recurring && type === "specific_days" ? [...f.days] : [],
+          seriesId, occurrenceIndex: i + 1, occurrenceTotal: fresh.length,
+          priority: f.priority || "normal", hours, billable: f.billable !== false,
+          notes: (f.notes || "").trim(), progress: 0,
+          createdBy: this.currentUser || assignee, createdAt: now - i
+        }));
+
+        if (!this.useLocal && DB) {
+          try {
+            for (const d of docs) await FS.addDoc(FS.collection(DB, "tasks"), d);
+            this.toast(docs.length > 1 ? `Created ${docs.length} recurring tasks under ${project}` : `Assigned to ${assignee} (${project})`, "🚀");
+            return;
+          } catch (err) {
+            console.error("Firestore write blocked:", err);
+            this.flipLocal("Rules Blocked");
+            this.toast("Firestore rules blocked write — saved locally", "⚠️");
+          }
+        }
+        docs.forEach((d, i) => { d.id = `local-${now}-${i}`; this.tasks.unshift(d); });
+        this.saveLocalTasks();
+        this.toast(docs.length > 1 ? `Saved ${docs.length} recurring tasks locally` : `Saved locally for ${assignee}`, "💾");
+      },
+      async updateTask() {
+        const target = this.tasks.find(t => t.id === this.editingId);
+        if (!target) return;
+        if (!this.canEdit(target)) { this.toast(`Locked: Only ${target.assignee} can edit this task`, "🔒"); return; }
+        const f = this.form;
+        const type = f.recurring ? f.recType : "none";
+        const shared = {
+          project: (f.project || DEFAULT_PROJECTS[0]).trim(),
+          title: f.title.trim(),
+          assignee: this.newAssignee || target.assignee,
+          isRecurring: f.recurring,
+          recurrenceType: type,
+          specificDays: f.recurring && type === "specific_days" ? [...f.days] : [],
+          priority: f.priority || "normal",
+          hours: Math.max(0.25, r2(Number(f.hours || 1))),
+          billable: f.billable !== false,
+          notes: (f.notes || "").trim(),
+          updatedAt: Date.now()
+        };
+        const own = { ...shared, date: f.date || TODAY };
+        const siblings = this.editScope === "series" && target.seriesId
+          ? this.tasks.filter(t => t.seriesId === target.seriesId && t.id !== target.id && this.canEdit(t))
+          : [];
+
+        Object.assign(target, own);
+        siblings.forEach(s => Object.assign(s, shared));
+
+        if (!this.useLocal && DB && !String(target.id).startsWith("local-")) {
+          try {
+            await FS.updateDoc(FS.doc(DB, "tasks", target.id), own);
+            for (const s of siblings) {
+              if (!String(s.id).startsWith("local-")) await FS.updateDoc(FS.doc(DB, "tasks", s.id), shared);
+            }
+            this.toast(siblings.length ? `Updated task + ${siblings.length} recurring siblings` : "Task updated", "✏️");
+            return;
+          } catch (err) {
+            console.warn("Firestore edit failed, saved locally:", err);
+            this.flipLocal("Rules Blocked");
+          }
+        }
+        this.saveLocalTasks();
+        this.toast("Task updated locally", "✏️");
+      },
+      async setProgress(t, val) {
+        if (!this.canEdit(t)) { this.toast(`Locked: Only ${t.assignee} can update progress`, "🔒"); return; }
+        delete this.drag[t.id];
+        const v = Math.max(0, Math.min(100, Number(val)));
+        const prev = pctOf(t);
+        t.progress = v;
+        if (v === 100 && prev < 100 && typeof confetti === "function") {
+          confetti({ particleCount: 55, spread: 65, origin: { y: 0.72 } });
+          this.toast("Task 100% completed! Great work!", "🎉");
+        }
+        if (!this.useLocal && DB && !String(t.id).startsWith("local-")) {
+          try {
+            await FS.updateDoc(FS.doc(DB, "tasks", t.id), { progress: v });
+            return;
+          } catch (err) {
+            console.warn("Firestore update failed, syncing locally:", err);
+            this.flipLocal("Rules Blocked");
+          }
+        }
+        this.saveLocalTasks();
+      },
+      dragging(t, v) { this.drag[t.id] = Number(v); },
+      displayP(t) { return this.drag[t.id] ?? pctOf(t); },
+      sliderBg(t) {
+        const v = this.displayP(t);
+        return `background: linear-gradient(to right, ${progMeta(v).color} ${v}%, #e2e8f0 ${v}%)`;
+      },
+      async removeTask(t) {
+        if (!this.canEdit(t)) { this.toast(`Locked: Only ${t.assignee} can delete this task`, "🔒"); return; }
+        delete this.expanded[t.id];
+        this.tasks = this.tasks.filter(x => x.id !== t.id);
+        if (!this.useLocal && DB && !String(t.id).startsWith("local-")) {
+          try {
+            await FS.deleteDoc(FS.doc(DB, "tasks", t.id));
+            this.toast("Task removed", "🗑️");
+            return;
+          } catch (err) { console.warn("Firestore delete failed:", err); }
+        }
+        this.saveLocalTasks();
+        this.toast("Task removed", "🗑️");
+      },
+
+      // ----- Notes -----
+      openNote(n = null) {
+        this.noteForm = n
+          ? { id: n.id, title: n.title || "", body: n.body || "", color: n.color || "indigo", author: n.author || "" }
+          : { id: null, title: "", body: "", color: "indigo", author: this.currentUser || "Team" };
+        this.modals.note = true;
+      },
+      async saveNote() {
+        const f = this.noteForm;
+        if (!f.title.trim() && !f.body.trim()) return;
+        if (this.noteLocked) { this.toast(`Locked: Only ${f.author} can edit this note`, "🔒"); return; }
+        const now = Date.now();
+        const rec = {
+          title: f.title.trim() || "Untitled",
+          body: f.body.trim(),
+          color: f.color,
+          author: f.author || this.currentUser || "Team",
+          updatedAt: now
+        };
+        const isNew = !f.id;
+        if (isNew) rec.createdAt = now;
+        const remote = !this.notesLocal && DB && !(f.id && String(f.id).startsWith("local-"));
+        if (remote) {
+          try {
+            if (isNew) await FS.addDoc(FS.collection(DB, "notes"), rec);
+            else await FS.updateDoc(FS.doc(DB, "notes", f.id), rec);
+            this.modals.note = false;
+            this.toast(isNew ? "Note saved" : "Note updated", "📝");
+            return;
+          } catch (err) {
+            console.warn("Notes write failed, saving locally:", err);
+            this.notesLocal = true;
+          }
+        }
+        if (isNew) this.notes.unshift({ id: `local-note-${now}`, ...rec });
+        else Object.assign(this.notes.find(n => n.id === f.id) || {}, rec);
+        this.saveLocalNotes();
+        this.modals.note = false;
+        this.toast(isNew ? "Note saved locally" : "Note updated locally", "💾");
+      },
+      async removeNote() {
+        const f = this.noteForm;
+        if (!f.id) return;
+        if (this.noteLocked) { this.toast(`Locked: Only ${f.author} can delete this note`, "🔒"); return; }
+        this.modals.note = false;
+        this.notes = this.notes.filter(n => n.id !== f.id);
+        if (!this.notesLocal && DB && !String(f.id).startsWith("local-")) {
+          try {
+            await FS.deleteDoc(FS.doc(DB, "notes", f.id));
+            this.toast("Note deleted", "🗑️");
+            return;
+          } catch (err) { console.warn("Notes delete failed:", err); }
+        }
+        this.saveLocalNotes();
+        this.toast("Note deleted", "🗑️");
+      },
+
+      // ----- 6 AM morning briefing -----
+      openMorning(notify = false) {
+        this.modals.morning = true;
+        const n = this.pendingScope.length;
+        if (notify && n && "Notification" in window && Notification.permission === "granted") {
+          try {
+            new Notification("Taskity · 6:00 AM Pending Tasks", {
+              body: `You have ${n} pending task${n === 1 ? "" : "s"}${this.currentUser ? ` for ${this.currentUser}` : ""} (${fmtDate(TODAY)}).`,
+              tag: `taskity-6am-${TODAY}`
+            });
+          } catch (e) {}
+        }
+      },
+      checkMorning(force = false) {
+        if (force) return this.openMorning(true);
+        const key = `taskity_6am_shown_${TODAY}`;
+        if (new Date().getHours() >= 6 && localStorage.getItem(key) !== "1" && !this.loading) {
+          localStorage.setItem(key, "1");
+          this.openMorning(true);
+        }
+      },
+      testMorning() {
+        if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+        this.openMorning(true);
+      },
+
+      // ----- Billable CSV export -----
+      exportCsv() {
+        const m = this.matrix;
+        const emps = this.employeeNames;
+        const q = s => `"${String(s).replace(/"/g, '""')}"`;
+        const head = ["Project", ...emps.map(e => `${e} (Billable Hrs)`), "Total Billable Hrs", "Total Non-Billable Hrs", "Total Hours"];
+        const rows = m.rows.map(r => [
+          q(r.project), ...r.cells.map(v => v.toFixed(2)),
+          r.billable.toFixed(2), r.nonBillable.toFixed(2), (r.billable + r.nonBillable).toFixed(2)
+        ]);
+        const total = ['"TOTAL BILLABLE"', ...m.colTotals.map(v => v.toFixed(2)), m.grandBillable.toFixed(2), "", ""];
+        const csv = [head.join(","), ...rows.map(r => r.join(",")), total.join(",")].join("\n");
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+        a.download = `taskity-project-billability-${this.reportPeriod}-${this.billableMonth || TODAY}.csv`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        this.toast("Project billability CSV downloaded", "📊");
+      }
+    }));
+  });
+</script>
+
+</body>
+</html>
