@@ -83,804 +83,848 @@
 
 <div id="app" x-data="taskity" x-cloak class="w-full max-w-[480px] bg-slate-50 min-h-screen shadow-2xl relative flex flex-col overflow-x-hidden">
 
-  <!-- ============================ HEADER ============================ -->
-  <header class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white safe-top px-5 pb-5 rounded-b-[2rem] shadow-lg relative z-10">
-    <div class="flex items-center justify-between gap-2 mb-4">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center shadow-md shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-        </div>
-        <div class="min-w-0">
-          <h1 class="font-display font-extrabold text-lg leading-none">Taskity</h1>
-          <div class="flex items-center gap-1.5 mt-1">
-            <span class="w-2 h-2 rounded-full shrink-0" :class="syncCls"></span>
-            <span class="text-[11px] text-slate-300 font-medium truncate" x-text="syncText"></span>
-          </div>
-        </div>
+  <!-- ============================ SCREEN 1: LOGIN / REGISTER ============================ -->
+  <section x-show="screen === 'auth'" class="flex-1 min-h-screen flex flex-col justify-center px-6 py-10 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white">
+    <div class="text-center mb-7">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg mb-3">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button x-show="canInstall" @click="installApp()" class="bg-white/10 text-white text-[11px] font-semibold px-2 py-1 rounded-lg border border-white/15">⬇</button>
-        <button type="button" @click="modals.projects = true" title="Manage & Switch Projects"
-          class="flex items-center gap-1 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 text-[11px] font-bold px-2.5 py-1.5 rounded-full border border-cyan-400/30 active:scale-95 transition">
-          <span>📁</span>
-          <span class="hidden xs:inline">Projects</span>
-          <span class="text-[10px] bg-cyan-400/20 px-1.5 rounded-full" x-text="projectNames.length"></span>
-        </button>
-        <button type="button" @click="modals.profile = true" title="Switch or Create Employee"
-          class="flex items-center gap-1.5 bg-white/10 hover:bg-white/15 pl-1.5 pr-2.5 py-1.5 rounded-full border border-white/15 max-w-[165px] active:scale-95 transition">
-          <span class="w-6 h-6 rounded-full bg-gradient-to-tr text-white flex items-center justify-center text-[11px] font-bold shrink-0"
-            :class="currentUser ? gradOf(currentUser) : 'from-amber-400 to-orange-500 text-slate-950'"
-            x-text="currentUser ? initials(currentUser) : '?'"></span>
-          <span class="text-xs font-semibold whitespace-nowrap truncate" x-text="currentUser || 'Staff'"></span>
-          <span class="text-[10px] text-slate-300">⇄</span>
-        </button>
-      </div>
+      <h1 class="font-display text-2xl font-extrabold">Taskity</h1>
+      <p class="text-xs text-slate-300 mt-1">Team daily flow & project billability</p>
     </div>
 
-    <!-- Tasks tab: team pulse + day strip -->
-    <div x-show="tab === 'tasks'">
-      <div class="bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl p-4 mb-3">
-        <div class="flex items-end justify-between mb-2">
+    <div class="bg-white rounded-3xl p-6 text-slate-800 shadow-2xl">
+      <div class="grid grid-cols-2 gap-1 bg-slate-100 rounded-xl p-1 mb-5">
+        <button type="button" @click="setAuthMode('login')" class="py-2 rounded-lg text-xs font-bold transition"
+          :class="authMode === 'login' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500'">Login</button>
+        <button type="button" @click="setAuthMode('register')" class="py-2 rounded-lg text-xs font-bold transition"
+          :class="authMode === 'register' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500'">Register</button>
+      </div>
+
+      <form x-show="authMode === 'login'" @submit.prevent="login()" class="space-y-3.5">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Username</label>
+          <input type="text" x-model="auth.username" autocomplete="username" autocapitalize="none" required placeholder="your.username"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Password</label>
+          <input type="password" x-model="auth.password" autocomplete="current-password" required placeholder="••••••"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <button type="submit" :disabled="authBusy" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-display font-bold text-sm shadow-lg shadow-indigo-600/25 transition disabled:opacity-60"
+          x-text="authBusy ? 'Checking...' : 'Login'"></button>
+      </form>
+
+      <form x-show="authMode === 'register'" @submit.prevent="register()" class="space-y-3.5">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Full Name</label>
+          <input type="text" x-model="auth.name" required placeholder="e.g., Fidha Nasreen"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Username</label>
+          <input type="text" x-model="auth.username" autocomplete="username" autocapitalize="none" required placeholder="3–20 letters, numbers, . or _"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <p class="text-[11px] uppercase tracking-wider text-indigo-200 font-semibold" x-text="pulse.sub"></p>
-            <h2 class="font-display text-xl font-bold text-white mt-0.5" x-text="pulse.heading"></h2>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Password</label>
+            <input type="password" x-model="auth.password" autocomplete="new-password" required minlength="6"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
-          <div class="text-right">
-            <span class="font-display text-2xl font-extrabold text-cyan-300" x-text="pulse.pct + '%'"></span>
-            <p class="text-[11px] text-slate-300" x-text="pulse.frac"></p>
-          </div>
-        </div>
-        <div class="w-full h-2.5 bg-slate-900/60 rounded-full overflow-hidden mb-3">
-          <div class="h-full bg-gradient-to-r from-indigo-400 via-cyan-400 to-emerald-400 rounded-full transition-all duration-500" :style="`width:${pulse.pct}%`"></div>
-        </div>
-        <div class="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-white/10">
-          <div class="bg-slate-950/35 rounded-xl px-3 py-2 border border-white/5">
-            <div class="flex items-center justify-between">
-              <span class="text-[10px] uppercase tracking-wider text-indigo-200 font-semibold">Daily Billable</span>
-              <span class="text-[10px] text-cyan-300 font-bold" x-text="billScope.label"></span>
-            </div>
-            <p class="font-display text-sm font-extrabold text-white mt-0.5" x-text="fmtH(billScope.day)"></p>
-          </div>
-          <div class="bg-slate-950/35 rounded-xl px-3 py-2 border border-white/5">
-            <div class="flex items-center justify-between">
-              <span class="text-[10px] uppercase tracking-wider text-emerald-200 font-semibold">Monthly Billable</span>
-              <span class="text-[10px] text-emerald-300 font-bold" x-text="fmtMonth(billableMonth)"></span>
-            </div>
-            <p class="font-display text-sm font-extrabold text-white mt-0.5" x-text="fmtH(billScope.month)"></p>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Confirm</label>
+            <input type="password" x-model="auth.confirm" autocomplete="new-password" required minlength="6"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
         </div>
-      </div>
+        <button type="submit" :disabled="authBusy" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-display font-bold text-sm shadow-lg shadow-indigo-600/25 transition disabled:opacity-60"
+          x-text="authBusy ? 'Creating account...' : 'Create Account'"></button>
+      </form>
 
-      <div class="flex items-center justify-between mb-2">
-        <span class="text-xs font-semibold text-slate-300">Select Day</span>
-        <div class="flex items-center gap-2">
-          <label class="text-xs font-semibold text-cyan-300 flex items-center gap-1 cursor-pointer bg-white/10 px-2.5 py-1 rounded-lg border border-white/10">
-            <span>📅 Jump</span>
-            <input type="date" x-model="selectedDate" @change="setDay(selectedDate)" class="sr-only" />
-          </label>
-        </div>
-      </div>
-      <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-        <template x-for="d in dayStrip" :key="d.iso">
-          <button type="button" @click="setDay(d.iso)" class="shrink-0 w-14 py-2.5 rounded-2xl flex flex-col items-center justify-center transition-all"
-            :class="d.sel ? 'bg-white text-slate-950 shadow-lg scale-105' : 'bg-white/10 text-slate-200 hover:bg-white/20'">
-            <span class="text-[10px] tracking-wider font-bold" :class="d.sel ? 'text-indigo-600' : 'text-slate-300'" x-text="d.short"></span>
-            <span class="font-display text-lg font-extrabold leading-tight my-0.5" x-text="d.num"></span>
-            <span class="w-1.5 h-1.5 rounded-full" :class="d.dot"></span>
-          </button>
-        </template>
-      </div>
+      <p x-show="authError" class="mt-3 text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2" x-text="authError"></p>
     </div>
+    <p class="text-center text-[11px] text-slate-400 mt-5" x-text="syncText"></p>
+  </section>
 
-    <!-- Dashboard tab hero -->
-    <div x-show="tab === 'dashboard'" class="bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+  <!-- ============================ SCREEN 2: WORKSPACE PICKER ============================ -->
+  <section x-show="screen === 'org'" class="flex-1 min-h-screen flex flex-col px-5 pt-10 pb-8 bg-slate-50">
+    <div class="flex items-start justify-between gap-3 mb-6">
       <div>
-        <p class="text-[11px] uppercase tracking-wider text-indigo-200 font-semibold">Team Owner Dashboard</p>
-        <h2 class="font-display text-xl font-bold text-white mt-0.5" x-text="dashLabel"></h2>
+        <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Welcome</p>
+        <h2 class="font-display text-2xl font-extrabold text-slate-900 mt-0.5" x-text="currentUser || 'Workspace'"></h2>
+        <p class="text-xs text-slate-500 mt-1">Choose a workspace, create a new one, or join a team with an invite code.</p>
       </div>
-      <button type="button" @click="modals.report = true" class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white shadow-sm transition">📊 Report</button>
+      <button type="button" @click="logout()" class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 shrink-0">Log out</button>
     </div>
 
-    <!-- Notes tab hero -->
-    <div x-show="tab === 'notes'" class="bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl p-4 flex items-center justify-between">
-      <div>
-        <p class="text-[11px] uppercase tracking-wider text-emerald-200 font-semibold">Team Notes</p>
-        <h2 class="font-display text-xl font-bold text-white mt-0.5">Shared Notes</h2>
-      </div>
-      <div class="text-right">
-        <span class="font-display text-2xl font-extrabold text-emerald-300" x-text="notes.length"></span>
-        <p class="text-[11px] text-slate-300" x-text="notesLocal ? 'saved locally' : 'synced'"></p>
-      </div>
+    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Your workspaces</p>
+    <div class="space-y-2 mb-6">
+      <template x-for="o in myOrgs" :key="o.orgId">
+        <button type="button" @click="enterOrg(o)" class="w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 shadow-sm active:scale-[.99] transition text-left">
+          <span class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-cyan-400 text-white font-display font-bold text-sm flex items-center justify-center shrink-0" x-text="initials(o.orgName)"></span>
+            <span class="min-w-0">
+              <span class="block font-display font-bold text-sm text-slate-900 truncate" x-text="o.orgName"></span>
+              <span class="block text-[11px] text-slate-500" x-text="o.role === 'owner' ? 'Owner' : 'Member'"></span>
+            </span>
+          </span>
+          <span class="text-indigo-600 text-lg">›</span>
+        </button>
+      </template>
+      <p x-show="myOrgs.length === 0" class="text-xs text-slate-500 bg-white border border-dashed border-slate-300 rounded-2xl p-4 text-center">You are not in any workspace yet.</p>
     </div>
-  </header>
 
-  <!-- ============================ MAIN ============================ -->
-  <main class="flex-1 px-5 pt-3 pb-36 space-y-2.5">
+    <div class="grid gap-3">
+      <form @submit.prevent="createOrg()" class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2.5">
+        <p class="text-xs font-bold text-slate-900">Create a workspace</p>
+        <input type="text" x-model="orgForm.name" required placeholder="Company or team name"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <button type="submit" :disabled="orgBusy" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold disabled:opacity-60" x-text="orgBusy ? 'Please wait...' : '+ Create workspace'"></button>
+      </form>
 
-    <!-- ---------- TASKS ---------- -->
-    <div x-show="tab === 'tasks'" class="space-y-2.5">
+      <form @submit.prevent="joinOrg()" class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2.5">
+        <p class="text-xs font-bold text-slate-900">Join with an invite code</p>
+        <input type="text" x-model="joinCode" required maxlength="8" placeholder="e.g., K7QF2D" autocapitalize="characters"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <button type="submit" :disabled="orgBusy" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold disabled:opacity-60">Join workspace</button>
+      </form>
+    </div>
 
-      <!-- Filter chips -->
-      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-5 px-5 pb-1">
-        <template x-for="c in chipList" :key="c.v">
-          <button type="button" @click="filter = c.v" class="whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold transition shrink-0" :class="chipCls(c.v)" x-text="c.l"></button>
-        </template>
-        <span class="h-4 w-px bg-slate-300 shrink-0"></span>
-        <template x-for="e in employeeNames" :key="e">
-          <button type="button" @click="filter = 'emp:' + e" class="whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition shrink-0" :class="chipCls('emp:' + e)" x-text="e.split(' ')[0]"></button>
-        </template>
-        <button type="button" @click="modals.profile = true" class="whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">+ Staff</button>
-        <span class="h-4 w-px bg-slate-300 shrink-0"></span>
-        <template x-for="p in projectNames" :key="p">
-          <button type="button" @click="filter = 'proj:' + p" class="whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition shrink-0" :class="chipCls('proj:' + p)" x-text="'📁 ' + p"></button>
-        </template>
-        <button type="button" @click="modals.projects = true" class="whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-bold bg-cyan-50 text-cyan-800 border border-cyan-200 shrink-0">+ Project</button>
-      </div>
+    <p x-show="orgError" class="mt-4 text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2" x-text="orgError"></p>
+  </section>
 
-      <!-- Check-in lock banner -->
-      <div x-show="currentUser" class="bg-indigo-50/90 border border-indigo-200/80 rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2">
-        <p class="text-[11px] font-semibold text-indigo-950 truncate">🔒 Checked in as <span x-text="currentUser"></span> · Other staff tasks locked</p>
-        <button type="button" @click="modals.profile = true" class="text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-indigo-600 text-white shrink-0">Switch / + Staff</button>
-      </div>
+  <!-- ============================ SCREEN 3: APP ============================ -->
+  <div x-show="screen === 'app'" class="flex-1 flex flex-col">
 
-      <!-- Billable & projects card -->
-      <section class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs">
-        <div class="flex items-center justify-between gap-2 mb-2.5">
+    <header class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white safe-top px-5 pb-5 rounded-b-[2rem] shadow-lg relative z-10">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center shadow-md shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          </div>
           <div class="min-w-0">
-            <h3 class="font-display font-bold text-xs uppercase tracking-wider text-slate-500">Billable & Projects</h3>
-            <p class="text-[11px] text-slate-400 truncate" x-text="'Day: ' + fmtDate(billableDate) + ' · Month: ' + fmtMonth(billableMonth)"></p>
+            <h1 class="font-display font-extrabold text-lg leading-none truncate" x-text="orgName || 'Taskity'"></h1>
+            <div class="flex items-center gap-1.5 mt-1">
+              <span class="w-2 h-2 rounded-full shrink-0" :class="syncCls"></span>
+              <span class="text-[11px] text-slate-300 font-medium truncate" x-text="syncText"></span>
+            </div>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" @click="modals.projects = true" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-200">📁 + Project</button>
-            <button type="button" @click="modals.report = true" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-indigo-600 text-white">📊 Report</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button x-show="canInstall" @click="installApp()" class="bg-white/10 text-white text-[11px] font-semibold px-2 py-1 rounded-lg border border-white/15">⬇ App</button>
+          <button @click="modals.account = true" class="flex items-center gap-2 bg-white/10 pl-1.5 pr-3 py-1.5 rounded-full border border-white/15 shrink-0 max-w-[170px] active:scale-95 transition">
+            <span class="w-7 h-7 rounded-full bg-gradient-to-tr text-white flex items-center justify-center text-xs font-bold shrink-0"
+              :class="gradOf(currentUser)" x-text="initials(currentUser)"></span>
+            <span class="text-xs font-semibold whitespace-nowrap truncate" x-text="currentUser"></span>
+          </button>
+        </div>
+      </div>
+
+      <div x-show="tab === 'tasks'">
+        <div class="bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl p-4 mb-3">
+          <div class="flex items-end justify-between mb-2">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-indigo-200 font-semibold" x-text="pulse.sub"></p>
+              <h2 class="font-display text-xl font-bold text-white mt-0.5" x-text="pulse.heading"></h2>
+            </div>
+            <div class="text-right">
+              <span class="font-display text-2xl font-extrabold text-cyan-300" x-text="pulse.pct + '%'"></span>
+              <p class="text-[11px] text-slate-300" x-text="pulse.frac"></p>
+            </div>
+          </div>
+          <div class="w-full h-2.5 bg-slate-900/60 rounded-full overflow-hidden mb-3">
+            <div class="h-full bg-gradient-to-r from-indigo-400 via-cyan-400 to-emerald-400 rounded-full transition-all duration-500" :style="`width:${pulse.pct}%`"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-white/10">
+            <div class="bg-slate-950/35 rounded-xl px-3 py-2 border border-white/5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] uppercase tracking-wider text-indigo-200 font-semibold">Daily Billable</span>
+                <span class="text-[10px] text-cyan-300 font-bold" x-text="billScope.label"></span>
+              </div>
+              <p class="font-display text-sm font-extrabold text-white mt-0.5" x-text="fmtH(billScope.day)"></p>
+            </div>
+            <div class="bg-slate-950/35 rounded-xl px-3 py-2 border border-white/5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] uppercase tracking-wider text-emerald-200 font-semibold">Monthly Billable</span>
+                <span class="text-[10px] text-emerald-300 font-bold" x-text="fmtMonth(billableMonth)"></span>
+              </div>
+              <p class="font-display text-sm font-extrabold text-white mt-0.5" x-text="fmtH(billScope.month)"></p>
+            </div>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2 mb-3">
-          <label class="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">Day</span>
-            <input type="date" x-model="billableDate" @change="billableMonth = monthOf(billableDate)" class="bg-transparent text-[11px] font-bold text-slate-800 focus:outline-none min-w-0 text-right" />
-          </label>
-          <label class="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Month</span>
-            <input type="month" x-model="billableMonth" class="bg-transparent text-[11px] font-bold text-slate-800 focus:outline-none min-w-0 text-right" />
-          </label>
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-300">Select Day</span>
+          <div class="flex items-center gap-2">
+            <button type="button" @click="openMorning(false)" class="bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 text-[11px] font-bold px-2.5 py-1 rounded-lg border border-amber-300/30 transition">⏰ 6AM</button>
+            <label class="text-xs font-semibold text-cyan-300 flex items-center gap-1 cursor-pointer bg-white/10 px-2.5 py-1 rounded-lg border border-white/10">
+              <span>📅 Jump</span>
+              <input type="date" x-model="selectedDate" @change="setDay(selectedDate)" class="sr-only" />
+            </label>
+          </div>
+        </div>
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          <template x-for="d in dayStrip" :key="d.iso">
+            <button type="button" @click="setDay(d.iso)" class="shrink-0 w-14 py-2.5 rounded-2xl flex flex-col items-center justify-center transition-all"
+              :class="d.sel ? 'bg-white text-slate-950 shadow-lg scale-105' : 'bg-white/10 text-slate-200 hover:bg-white/20'">
+              <span class="text-[10px] tracking-wider font-bold" :class="d.sel ? 'text-indigo-600' : 'text-slate-300'" x-text="d.short"></span>
+              <span class="font-display text-lg font-extrabold leading-tight my-0.5" x-text="d.num"></span>
+              <span class="w-1.5 h-1.5 rounded-full" :class="d.dot"></span>
+            </button>
+          </template>
+        </div>
+      </div>
+
+      <div x-show="tab === 'pending'" class="bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] uppercase tracking-wider text-amber-200 font-semibold" x-text="pendingSub"></p>
+          <h2 class="font-display text-xl font-bold text-white mt-0.5">My Pending Tasks</h2>
+        </div>
+        <div class="text-right">
+          <span class="font-display text-2xl font-extrabold text-amber-300" x-text="pendingScope.length"></span>
+          <p class="text-[11px] text-slate-300">due or overdue</p>
+        </div>
+      </div>
+
+      <div x-show="tab === 'dashboard'" class="bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] uppercase tracking-wider text-indigo-200 font-semibold">Team Owner Dashboard</p>
+          <h2 class="font-display text-xl font-bold text-white mt-0.5" x-text="dashLabel"></h2>
+        </div>
+        <button type="button" @click="modals.report = true" class="text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white shadow-sm transition">📊 Report</button>
+      </div>
+
+      <div x-show="tab === 'notes'" class="bg-white/10 backdrop-blur-md border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] uppercase tracking-wider text-emerald-200 font-semibold">Team Notes</p>
+          <h2 class="font-display text-xl font-bold text-white mt-0.5">Shared Notes</h2>
+        </div>
+        <div class="text-right">
+          <span class="font-display text-2xl font-extrabold text-emerald-300" x-text="notes.length"></span>
+          <p class="text-[11px] text-slate-300" x-text="notesLocal ? 'saved locally' : 'synced'"></p>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 px-5 pt-3 pb-36 space-y-2.5">
+
+      <!-- TASKS & PENDING -->
+      <div x-show="tab === 'tasks' || tab === 'pending'" class="space-y-2.5">
+
+        <div x-show="tab === 'tasks'" class="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-5 px-5 pb-1">
+          <template x-for="c in chipList" :key="c.v">
+            <button type="button" @click="filter = c.v" class="whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold transition shrink-0" :class="chipCls(c.v)" x-text="c.l"></button>
+          </template>
+          <template x-for="e in employees" :key="'e-' + e">
+            <button type="button" @click="filter = 'emp:' + e" class="whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition shrink-0" :class="chipCls('emp:' + e)" x-text="e.split(' ')[0]"></button>
+          </template>
+          <template x-for="p in projectNames" :key="'p-' + p">
+            <button type="button" @click="filter = 'proj:' + p" class="whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold transition shrink-0" :class="chipCls('proj:' + p)" x-text="'📁 ' + p"></button>
+          </template>
         </div>
 
-        <div class="flex items-center justify-between gap-2 mb-2.5">
-          <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200/80">
+        <div x-show="tab === 'tasks' && carryCount > 0" class="bg-amber-50/90 border border-amber-200/90 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold text-amber-950 truncate">⏳ <span x-text="carryText"></span></p>
+          <button type="button" @click="go('pending')" class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-amber-600 text-white shrink-0">View</button>
+        </div>
+
+        <section x-show="tab === 'tasks'" class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div class="min-w-0">
+              <h3 class="font-display font-bold text-xs uppercase tracking-wider text-slate-500">Billable & Projects</h3>
+              <p class="text-[11px] text-slate-400 truncate" x-text="'Day: ' + fmtDate(billableDate) + ' · Month: ' + fmtMonth(billableMonth)"></p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" @click="modals.projects = true" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-200">📁 Projects</button>
+              <button type="button" @click="modals.report = true" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-indigo-600 text-white">📊 Report</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <label class="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">Day</span>
+              <input type="date" x-model="billableDate" @change="billableMonth = monthOf(billableDate)" class="bg-transparent text-[11px] font-bold text-slate-800 focus:outline-none min-w-0 text-right" />
+            </label>
+            <label class="flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Month</span>
+              <input type="month" x-model="billableMonth" class="bg-transparent text-[11px] font-bold text-slate-800 focus:outline-none min-w-0 text-right" />
+            </label>
+          </div>
+
+          <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200/80 mb-2.5">
             <button type="button" @click="summaryTab = 'employees'" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition" :class="summaryTab === 'employees' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'">By Employee</button>
             <button type="button" @click="summaryTab = 'projects'" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition" :class="summaryTab === 'projects' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'">By Project</button>
           </div>
-          <button type="button" @click="summaryTab === 'employees' ? (modals.profile = true) : (modals.projects = true)"
-            class="text-[11px] font-extrabold text-indigo-600 hover:text-indigo-700"
-            x-text="summaryTab === 'employees' ? '+ Add Staff' : '+ Add Project'"></button>
+
+          <div class="space-y-2">
+            <template x-for="row in billRows" :key="row.key">
+              <div class="flex items-center justify-between py-1.5 px-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-6 h-6 rounded-lg text-[10px] font-bold flex items-center justify-center shrink-0" :class="row.cls" x-text="row.icon"></span>
+                  <span class="text-xs font-bold text-slate-800 truncate" x-text="row.label"></span>
+                </div>
+                <div class="flex items-center gap-3 shrink-0 text-right">
+                  <div><span class="text-[10px] text-slate-400 block leading-none">Day</span><span class="text-xs font-extrabold text-indigo-700" x-text="fmtH(row.day)"></span></div>
+                  <div class="w-px h-5 bg-slate-200"></div>
+                  <div><span class="text-[10px] text-slate-400 block leading-none">Month</span><span class="text-xs font-extrabold text-emerald-700" x-text="fmtH(row.month)"></span></div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </section>
+
+        <div x-show="loading" class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm animate-pulse">
+          <div class="h-4 bg-slate-200 rounded w-1/3 mb-3"></div>
+          <div class="h-5 bg-slate-200 rounded w-3/4"></div>
         </div>
 
+        <div x-show="!loading && listTasks.length === 0" class="bg-white rounded-3xl p-8 text-center border border-slate-200/80 shadow-xs">
+          <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3 text-2xl">📋</div>
+          <h3 class="font-display font-bold text-slate-900 text-base" x-text="emptyLabel"></h3>
+          <p class="text-xs text-slate-500 mt-1 max-w-[260px] mx-auto">Tap <strong>+ New</strong> below to assign a task under a project with work hours.</p>
+          <button type="button" @click="newTask()" class="mt-4 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm">+ Assign Task</button>
+        </div>
+
+        <template x-for="t in listTasks" :key="t.id">
+          <article class="bg-white rounded-2xl border shadow-xs overflow-hidden card-enter"
+            :class="isDone(t) ? 'border-emerald-200/90 bg-emerald-50/20' : isCarry(t) ? 'border-amber-300 bg-amber-50/25' : 'border-slate-200/80'">
+
+            <button type="button" @click="toggle(t.id)" class="w-full p-3.5 text-left flex items-center justify-between gap-2.5 hover:bg-slate-50/70 transition">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr text-white font-display font-bold text-xs flex items-center justify-center shrink-0" :class="gradOf(t.assignee)" x-text="initials(t.assignee)"></div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[11px] font-bold text-slate-600 truncate" x-text="t.assignee"></span>
+                    <span class="text-[10px] font-bold px-1.5 rounded bg-cyan-50 text-cyan-800 border border-cyan-200/70 truncate max-w-[125px]" x-text="'📁 ' + projOf(t)"></span>
+                    <span x-show="!canEdit(t)" class="text-[10px] px-1.5 rounded bg-slate-100 text-slate-500">🔒</span>
+                    <span x-show="isCarry(t)" class="text-[10px] font-extrabold px-1.5 rounded bg-amber-100 text-amber-800" x-text="'⏳ ' + fmtDate(t.date)"></span>
+                  </div>
+                  <h3 class="font-display font-bold text-sm truncate mt-0.5" :class="isDone(t) ? 'line-through text-slate-400' : 'text-slate-900'" x-text="t.title"></h3>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700" x-text="fmtH(hoursOf(t))"></span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border" :class="progMeta(displayP(t)).badge" x-text="displayP(t) + '%'"></span>
+                <svg class="w-4 h-4 text-slate-400 transition-transform duration-200" :class="expanded[t.id] ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </div>
+            </button>
+
+            <div x-show="expanded[t.id]" class="px-4 pb-4 pt-3 border-t border-slate-100 bg-slate-50/40 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-800 border border-cyan-200/70" x-text="'📁 ' + projOf(t)"></span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border" :class="prio(t)[1]" x-text="prio(t)[0]"></span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border"
+                    :class="t.billable === false ? 'bg-amber-50 text-amber-700 border-amber-200/70' : 'bg-emerald-50 text-emerald-700 border-emerald-200/70'"
+                    x-text="(t.billable === false ? '⏸️ Non-Billable' : '💼 Billable') + ' · ' + fmtH(hoursOf(t))"></span>
+                  <span x-show="recBadge(t)" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-violet-50 text-violet-800 border border-violet-200/70"
+                    x-text="recBadge(t) + (t.occurrenceTotal > 1 ? ' (' + t.occurrenceIndex + '/' + t.occurrenceTotal + ')' : '')"></span>
+                </div>
+                <div x-show="canEdit(t)" class="flex items-center gap-1 shrink-0">
+                  <button type="button" @click="openEdit(t)" title="Edit" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-sm hover:border-indigo-300">✏️</button>
+                  <button type="button" @click="removeTask(t)" title="Delete" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-sm hover:border-rose-300">🗑️</button>
+                </div>
+                <span x-show="!canEdit(t)" class="text-[10px] font-bold text-slate-400 shrink-0">🔒 View Only</span>
+              </div>
+
+              <div class="text-[11px] text-slate-500 space-y-1">
+                <p class="font-medium text-slate-400" x-text="assignedBy(t) + ' · Date: ' + fmtDate(t.date)"></p>
+                <p x-show="t.notes" class="text-xs text-slate-600 leading-relaxed bg-white p-2.5 rounded-xl border border-slate-100" x-text="t.notes"></p>
+              </div>
+
+              <div class="pt-2 border-t border-slate-200/70">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[11px] font-semibold text-slate-500" x-text="canEdit(t) ? 'Update Progress' : 'Progress (Locked to ' + t.assignee + ')'"></span>
+                  <span class="text-[10px] font-bold" :class="progMeta(displayP(t)).text" x-text="progMeta(displayP(t)).label + ' · ' + displayP(t) + '%'"></span>
+                </div>
+                <input type="range" min="0" max="100" step="5" class="progress-slider"
+                  :value="displayP(t)" :disabled="!canEdit(t)" :style="sliderBg(t)"
+                  @input="dragging(t, $event.target.value)" @change="setProgress(t, $event.target.value)" />
+                <div class="grid grid-cols-3 gap-1.5 mt-2.5">
+                  <button type="button" @click="setProgress(t, 0)" :disabled="!canEdit(t)"
+                    class="py-1.5 rounded-lg text-[11px] font-semibold border transition disabled:opacity-50"
+                    :class="displayP(t) === 0 ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200'">To Do</button>
+                  <button type="button" @click="setProgress(t, 50)" :disabled="!canEdit(t)"
+                    class="py-1.5 rounded-lg text-[11px] font-semibold border transition disabled:opacity-50"
+                    :class="displayP(t) > 0 && displayP(t) < 100 ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'">In Progress</button>
+                  <button type="button" @click="setProgress(t, 100)" :disabled="!canEdit(t)"
+                    class="py-1.5 rounded-lg text-[11px] font-semibold border transition disabled:opacity-50"
+                    :class="displayP(t) === 100 ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200'">Done ✓</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        </template>
+      </div>
+
+      <!-- DASHBOARD -->
+      <div x-show="tab === 'dashboard'" class="space-y-3">
+        <div class="bg-white rounded-2xl p-3 border border-slate-200/80 space-y-2.5">
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+            <template x-for="r in ranges" :key="r.v">
+              <button type="button" @click="dash.range = r.v" class="whitespace-nowrap px-3 py-1.5 rounded-full text-[11px] font-bold transition shrink-0"
+                :class="dash.range === r.v ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'" x-text="r.l"></button>
+            </template>
+          </div>
+          <div x-show="dash.range === 'custom'" class="grid grid-cols-2 gap-2">
+            <label class="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="text-[10px] font-bold uppercase text-indigo-600">From</span>
+              <input type="date" x-model="dash.from" class="bg-transparent text-[11px] font-bold focus:outline-none text-right" />
+            </label>
+            <label class="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="text-[10px] font-bold uppercase text-indigo-600">To</span>
+              <input type="date" x-model="dash.to" class="bg-transparent text-[11px] font-bold focus:outline-none text-right" />
+            </label>
+          </div>
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" @click="dash.person = 'all'" class="whitespace-nowrap px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition"
+              :class="dash.person === 'all' ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 border border-slate-200'">👥 Everyone</button>
+            <template x-for="e in employees" :key="'d-' + e">
+              <button type="button" @click="dash.person = e" class="whitespace-nowrap px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition"
+                :class="dash.person === e ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 border border-slate-200'" x-text="e"></button>
+            </template>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="p-2.5 rounded-xl bg-white border border-slate-200/80"><p class="text-[10px] font-bold uppercase text-slate-500">Total</p><p class="font-display text-lg font-extrabold text-slate-900" x-text="dashStats.total"></p></div>
+          <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80"><p class="text-[10px] font-bold uppercase text-emerald-700">Completed</p><p class="font-display text-lg font-extrabold text-emerald-900" x-text="dashStats.done"></p></div>
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200/80"><p class="text-[10px] font-bold uppercase text-amber-700">Pending</p><p class="font-display text-lg font-extrabold text-amber-900" x-text="dashStats.pending"></p></div>
+          <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200/80"><p class="text-[10px] font-bold uppercase text-indigo-700">Avg Progress</p><p class="font-display text-lg font-extrabold text-indigo-900" x-text="dashStats.avg + '%'"></p></div>
+          <div class="p-2.5 rounded-xl bg-cyan-50 border border-cyan-200/80"><p class="text-[10px] font-bold uppercase text-cyan-700">Billable</p><p class="font-display text-lg font-extrabold text-cyan-900" x-text="fmtH(dashStats.billable)"></p></div>
+          <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200/80"><p class="text-[10px] font-bold uppercase text-rose-700">Overdue</p><p class="font-display text-lg font-extrabold text-rose-900" x-text="dashOverdue"></p></div>
+        </div>
+
+        <h4 class="font-display font-bold text-xs uppercase tracking-wider text-slate-500 pt-1">Team Owners</h4>
         <div class="space-y-2">
-          <template x-for="row in billRows" :key="row.key">
-            <div @click="filter = (summaryTab === 'employees' ? 'emp:' : 'proj:') + row.key"
-              class="flex items-center justify-between py-1.5 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 border border-slate-100 cursor-pointer transition">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="w-6 h-6 rounded-lg text-[10px] font-bold flex items-center justify-center shrink-0" :class="row.cls" x-text="row.icon"></span>
-                <span class="text-xs font-bold text-slate-800 truncate" x-text="row.label"></span>
-              </div>
-              <div class="flex items-center gap-3 shrink-0 text-right">
-                <div><span class="text-[10px] text-slate-400 block leading-none">Day</span><span class="text-xs font-extrabold text-indigo-700" x-text="fmtH(row.day)"></span></div>
-                <div class="w-px h-5 bg-slate-200"></div>
-                <div><span class="text-[10px] text-slate-400 block leading-none">Month</span><span class="text-xs font-extrabold text-emerald-700" x-text="fmtH(row.month)"></span></div>
-              </div>
-            </div>
-          </template>
-          <div x-show="billRows.length === 0" class="py-4 px-3 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-center">
-            <p class="text-xs font-semibold text-slate-500">No employees added yet.</p>
-            <button type="button" @click="modals.profile = true" class="mt-1.5 text-xs font-extrabold text-indigo-600 hover:text-indigo-700">+ Add Your First Employee</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Loading / empty states -->
-      <div x-show="loading" class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm animate-pulse">
-        <div class="h-4 bg-slate-200 rounded w-1/3 mb-3"></div>
-        <div class="h-5 bg-slate-200 rounded w-3/4"></div>
-      </div>
-
-      <div x-show="!loading && listTasks.length === 0" class="bg-white rounded-3xl p-8 text-center border border-slate-200/80 shadow-xs">
-        <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3 text-2xl">📋</div>
-        <h3 class="font-display font-bold text-slate-900 text-base" x-text="emptyLabel"></h3>
-        <p class="text-xs text-slate-500 mt-1 max-w-[260px] mx-auto">Tap <strong>+ New</strong> below to assign a task under a project with work hours.</p>
-        <button type="button" @click="newTask()" class="mt-4 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm">+ Assign Task</button>
-      </div>
-
-      <!-- Task accordion cards -->
-      <template x-for="t in listTasks" :key="t.id">
-        <article class="bg-white rounded-2xl border shadow-xs overflow-hidden card-enter"
-          :class="isDone(t) ? 'border-emerald-200/90 bg-emerald-50/20' : 'border-slate-200/80'">
-
-          <button type="button" @click="toggle(t.id)" class="w-full p-3.5 text-left flex items-center justify-between gap-2.5 hover:bg-slate-50/70 transition">
-            <div class="flex items-center gap-2.5 min-w-0 flex-1">
-              <div class="w-8 h-8 rounded-xl bg-gradient-to-tr text-white font-display font-bold text-xs flex items-center justify-center shrink-0" :class="gradOf(t.assignee)" x-text="initials(t.assignee)"></div>
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[11px] font-bold text-slate-600 truncate" x-text="t.assignee"></span>
-                  <span class="text-[10px] font-bold px-1.5 rounded bg-cyan-50 text-cyan-800 border border-cyan-200/70 truncate max-w-[125px]" x-text="'📁 ' + projOf(t)"></span>
-                  <span x-show="!canEdit(t)" class="text-[10px] px-1.5 rounded bg-slate-100 text-slate-500">🔒</span>
+          <template x-for="o in dashOwners" :key="'o-' + o.name">
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs card-enter">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-9 h-9 rounded-xl bg-gradient-to-tr text-white font-bold text-xs flex items-center justify-center shrink-0" :class="gradOf(o.name)" x-text="initials(o.name)"></div>
+                  <div class="min-w-0">
+                    <p class="font-display font-bold text-sm text-slate-900 truncate" x-text="o.name"></p>
+                    <p class="text-[11px] text-slate-500"><span x-text="o.done"></span> of <span x-text="o.total"></span> completed · <span x-text="o.pending"></span> pending</p>
+                  </div>
                 </div>
-                <h3 class="font-display font-bold text-sm truncate mt-0.5" :class="isDone(t) ? 'line-through text-slate-400' : 'text-slate-900'" x-text="t.title"></h3>
+                <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 shrink-0" x-text="o.avg + '% avg'"></span>
               </div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700" x-text="fmtH(hoursOf(t))"></span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border" :class="progMeta(displayP(t)).badge" x-text="displayP(t) + '%'"></span>
-              <svg class="w-4 h-4 text-slate-400 transition-transform duration-200" :class="expanded[t.id] ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-            </div>
-          </button>
-
-          <div x-show="expanded[t.id]" class="px-4 pb-4 pt-3 border-t border-slate-100 bg-slate-50/40 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-800 border border-cyan-200/70" x-text="'📁 ' + projOf(t)"></span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border" :class="prio(t)[1]" x-text="prio(t)[0]"></span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border"
-                  :class="t.billable === false ? 'bg-amber-50 text-amber-700 border-amber-200/70' : 'bg-emerald-50 text-emerald-700 border-emerald-200/70'"
-                  x-text="(t.billable === false ? '⏸️ Non-Billable' : '💼 Billable') + ' · ' + fmtH(hoursOf(t))"></span>
-                <span x-show="recBadge(t)" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-violet-50 text-violet-800 border border-violet-200/70"
-                  x-text="recBadge(t) + (t.occurrenceTotal > 1 ? ' (' + t.occurrenceIndex + '/' + t.occurrenceTotal + ')' : '')"></span>
+              <div class="mt-2.5 h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-500" :style="`width:${o.pct}%`"></div>
               </div>
-              <div x-show="canEdit(t)" class="flex items-center gap-1 shrink-0">
-                <button type="button" @click="openEdit(t)" title="Edit" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-sm hover:border-indigo-300">✏️</button>
-                <button type="button" @click="removeTask(t)" title="Delete" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-sm hover:border-rose-300">🗑️</button>
-              </div>
-              <span x-show="!canEdit(t)" class="text-[10px] font-bold text-slate-400 shrink-0">🔒 View Only</span>
-            </div>
-
-            <div class="text-[11px] text-slate-500 space-y-1">
-              <p class="font-medium text-slate-400" x-text="assignedBy(t) + ' · Date: ' + fmtDate(t.date)"></p>
-              <p x-show="t.notes" class="text-xs text-slate-600 leading-relaxed bg-white p-2.5 rounded-xl border border-slate-100" x-text="t.notes"></p>
-            </div>
-
-            <div class="pt-2 border-t border-slate-200/70">
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-[11px] font-semibold text-slate-500" x-text="canEdit(t) ? 'Update Progress' : 'Progress (Locked to ' + t.assignee + ')'"></span>
-                <span class="text-[10px] font-bold" :class="progMeta(displayP(t)).text" x-text="progMeta(displayP(t)).label + ' · ' + displayP(t) + '%'"></span>
-              </div>
-              <input type="range" min="0" max="100" step="5" class="progress-slider"
-                :value="displayP(t)" :disabled="!canEdit(t)" :style="sliderBg(t)"
-                @input="dragging(t, $event.target.value)" @change="setProgress(t, $event.target.value)" />
-              <div class="grid grid-cols-3 gap-1.5 mt-2.5">
-                <button type="button" @click="setProgress(t, 0)" :disabled="!canEdit(t)"
-                  class="py-1.5 rounded-lg text-[11px] font-semibold border transition disabled:opacity-50"
-                  :class="displayP(t) === 0 ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200'">To Do</button>
-                <button type="button" @click="setProgress(t, 50)" :disabled="!canEdit(t)"
-                  class="py-1.5 rounded-lg text-[11px] font-semibold border transition disabled:opacity-50"
-                  :class="displayP(t) > 0 && displayP(t) < 100 ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'">In Progress</button>
-                <button type="button" @click="setProgress(t, 100)" :disabled="!canEdit(t)"
-                  class="py-1.5 rounded-lg text-[11px] font-semibold border transition disabled:opacity-50"
-                  :class="displayP(t) === 100 ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200'">Done ✓</button>
-              </div>
-            </div>
-          </div>
-        </article>
-      </template>
-    </div>
-
-    <!-- ---------- DASHBOARD ---------- -->
-    <div x-show="tab === 'dashboard'" class="space-y-3">
-
-      <!-- Date range + person filters -->
-      <div class="bg-white rounded-2xl p-3 border border-slate-200/80 space-y-2.5">
-        <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
-          <template x-for="r in ranges" :key="r.v">
-            <button type="button" @click="dash.range = r.v" class="whitespace-nowrap px-3 py-1.5 rounded-full text-[11px] font-bold transition shrink-0"
-              :class="dash.range === r.v ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'" x-text="r.l"></button>
-          </template>
-        </div>
-        <div x-show="dash.range === 'custom'" class="grid grid-cols-2 gap-2">
-          <label class="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
-            <span class="text-[10px] font-bold uppercase text-indigo-600">From</span>
-            <input type="date" x-model="dash.from" class="bg-transparent text-[11px] font-bold focus:outline-none text-right" />
-          </label>
-          <label class="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
-            <span class="text-[10px] font-bold uppercase text-indigo-600">To</span>
-            <input type="date" x-model="dash.to" class="bg-transparent text-[11px] font-bold focus:outline-none text-right" />
-          </label>
-        </div>
-        <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
-          <button type="button" @click="dash.person = 'all'" class="whitespace-nowrap px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition"
-            :class="dash.person === 'all' ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 border border-slate-200'">👥 Everyone</button>
-          <template x-for="e in employeeNames" :key="e">
-            <button type="button" @click="dash.person = e" class="whitespace-nowrap px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition"
-              :class="dash.person === e ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 border border-slate-200'" x-text="e"></button>
-          </template>
-        </div>
-      </div>
-
-      <!-- KPIs -->
-      <div class="grid grid-cols-3 gap-2">
-        <div class="p-2.5 rounded-xl bg-white border border-slate-200/80"><p class="text-[10px] font-bold uppercase text-slate-500">Total</p><p class="font-display text-lg font-extrabold text-slate-900" x-text="dashStats.total"></p></div>
-        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80"><p class="text-[10px] font-bold uppercase text-emerald-700">Completed</p><p class="font-display text-lg font-extrabold text-emerald-900" x-text="dashStats.done"></p></div>
-        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200/80"><p class="text-[10px] font-bold uppercase text-amber-700">In Progress</p><p class="font-display text-lg font-extrabold text-amber-900" x-text="dashStats.inProgress"></p></div>
-        <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200/80"><p class="text-[10px] font-bold uppercase text-indigo-700">Avg Progress</p><p class="font-display text-lg font-extrabold text-indigo-900" x-text="dashStats.avg + '%'"></p></div>
-        <div class="p-2.5 rounded-xl bg-cyan-50 border border-cyan-200/80"><p class="text-[10px] font-bold uppercase text-cyan-700">Billable</p><p class="font-display text-lg font-extrabold text-cyan-900" x-text="fmtH(dashStats.billable)"></p></div>
-        <div class="p-2.5 rounded-xl bg-violet-50 border border-violet-200/80"><p class="text-[10px] font-bold uppercase text-violet-700">Projects</p><p class="font-display text-lg font-extrabold text-violet-900" x-text="projectNames.length"></p></div>
-      </div>
-
-      <!-- Team owner cards -->
-      <div class="flex items-center justify-between pt-1">
-        <h4 class="font-display font-bold text-xs uppercase tracking-wider text-slate-500">Team Owners</h4>
-        <button type="button" @click="modals.profile = true" class="text-[11px] font-bold text-indigo-600">+ Add Staff</button>
-      </div>
-      <div x-show="dashOwners.length === 0" class="bg-white rounded-2xl p-5 border border-dashed border-slate-200 text-center">
-        <p class="text-xs font-semibold text-slate-500">No employees added yet.</p>
-        <button type="button" @click="modals.profile = true" class="mt-2 px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ Add Employee</button>
-      </div>
-      <div class="space-y-2">
-        <template x-for="o in dashOwners" :key="o.name">
-          <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs card-enter">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr text-white font-bold text-xs flex items-center justify-center shrink-0" :class="gradOf(o.name)" x-text="initials(o.name)"></div>
-                <div class="min-w-0">
-                <p class="font-display font-bold text-sm text-slate-900 truncate" x-text="o.name"></p>
-                <p class="text-[11px] text-slate-500"><span x-text="o.done"></span> of <span x-text="o.total"></span> completed</p>
-              </div>
-              </div>
-              <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 shrink-0" x-text="o.avg + '% avg'"></span>
-            </div>
-            <div class="mt-2.5 h-2 bg-slate-100 rounded-full overflow-hidden">
-              <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-500" :style="`width:${o.pct}%`"></div>
-            </div>
-            <div class="flex justify-between mt-1.5 text-[10px] font-semibold text-slate-500">
-              <span x-text="'Billable ' + fmtH(o.billable)"></span>
-              <span x-text="o.pct + '% completed'"></span>
-            </div>
-          </div>
-        </template>
-      </div>
-
-      <!-- Status filter -->
-      <div class="flex items-center justify-between gap-2">
-        <h4 class="font-display font-bold text-xs uppercase tracking-wider text-slate-500" x-text="dash.status === 'done' ? 'Completed tasks by person' : dash.status === 'active' ? 'In-progress tasks by person' : 'All tasks by person'"></h4>
-        <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200/80 shrink-0">
-          <template x-for="s in [{v:'all',l:'All'},{v:'done',l:'Completed'},{v:'active',l:'Active'}]" :key="s.v">
-            <button type="button" @click="dash.status = s.v" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition"
-              :class="dash.status === s.v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'" x-text="s.l"></button>
-          </template>
-        </div>
-      </div>
-
-      <!-- Per-person task lists -->
-      <template x-for="g in dashGroups" :key="g.name">
-        <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
-          <div class="px-3.5 py-2.5 flex items-center justify-between bg-slate-50 border-b border-slate-100">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-gradient-to-tr text-white text-[10px] font-bold flex items-center justify-center" :class="g.grad" x-text="g.initials"></span>
-              <span class="text-xs font-bold text-slate-900" x-text="g.name"></span>
-            </div>
-            <span class="text-[11px] font-bold text-slate-600" x-text="g.count + (g.count === 1 ? ' task' : ' tasks')"></span>
-          </div>
-          <template x-for="t in g.tasks" :key="t.id">
-            <div class="px-3.5 py-2.5 border-b border-slate-100 last:border-0 flex items-center gap-3">
-              <div class="min-w-0 flex-1">
-                <p class="text-xs font-bold truncate" :class="isDone(t) ? 'line-through text-slate-400' : 'text-slate-900'" x-text="t.title"></p>
-                <p class="text-[10px] text-slate-500 truncate" x-text="fmtDate(t.date) + ' · 📁 ' + projOf(t) + ' · ' + fmtH(hoursOf(t))"></p>
-              </div>
-              <div class="w-20 shrink-0">
-                <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div class="h-full rounded-full transition-all" :class="isDone(t) ? 'bg-emerald-500' : 'bg-indigo-500'" :style="`width:${pctOf(t)}%`"></div>
-                </div>
-                <p class="text-[10px] font-bold text-right mt-1" :class="isDone(t) ? 'text-emerald-600' : 'text-indigo-600'" x-text="pctOf(t) + '%'"></p>
+              <div class="flex justify-between mt-1.5 text-[10px] font-semibold text-slate-500">
+                <span x-text="'Billable ' + fmtH(o.billable)"></span>
+                <span x-text="o.pct + '% completed'"></span>
               </div>
             </div>
           </template>
         </div>
-      </template>
-      <p x-show="dashGroups.length === 0" class="text-center text-xs text-slate-500 py-6">No tasks match this range and filter.</p>
-    </div>
 
-    <!-- ---------- NOTES ---------- -->
-    <div x-show="tab === 'notes'" class="space-y-3">
-      <div class="flex gap-2">
-        <input type="search" x-model="noteSearch" placeholder="Search notes…"
-          class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        <button type="button" @click="openNote()" class="px-4 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm">+ Note</button>
-      </div>
-      <p x-show="filteredNotes.length === 0" class="text-center text-xs text-slate-500 py-8">No notes yet. Tap <strong>+ Note</strong> to add one.</p>
-      <template x-for="n in filteredNotes" :key="n.id">
-        <article @click="openNote(n)" class="rounded-2xl border p-3.5 cursor-pointer active:scale-[.99] transition card-enter" :class="noteColor(n)">
-          <div class="flex items-start justify-between gap-2">
-            <h3 class="font-display font-bold text-sm text-slate-900 truncate" x-text="n.title"></h3>
-            <span class="text-[10px] text-slate-500 shrink-0" x-text="fmtTs(n.updatedAt)"></span>
-          </div>
-          <p class="text-xs text-slate-600 mt-1 whitespace-pre-line line-clamp-3" x-text="n.body"></p>
-          <p class="text-[10px] font-semibold text-slate-400 mt-2" x-text="'✍️ ' + (n.author || 'Team')"></p>
-        </article>
-      </template>
-    </div>
-  </main>
-
-  <!-- ============================ BOTTOM MENU ============================ -->
-  <nav class="fixed bottom-0 left-0 right-0 flex justify-center pointer-events-none z-20 safe-bottom">
-    <div class="w-full max-w-[480px] px-3.5 pb-1">
-      <div class="pointer-events-auto bg-slate-900/95 backdrop-blur-md text-white border border-white/15 rounded-2xl px-1.5 py-1.5 shadow-2xl flex items-center justify-between gap-1">
-        <template x-for="b in navItems" :key="b.v">
-          <button type="button" @click="go(b.v)" class="relative flex-1 py-1.5 rounded-xl flex flex-col items-center transition"
-            :class="tab === b.v ? 'bg-white/15 text-white' : 'text-slate-400 hover:bg-white/10'">
-            <span class="text-base leading-none" x-text="b.icon"></span>
-            <span class="text-[10px] font-semibold mt-1 leading-none" x-text="b.l"></span>
-          </button>
-        </template>
-        <button type="button" @click="newTask()" class="shrink-0 flex items-center gap-1 bg-gradient-to-r from-indigo-500 to-violet-500 text-white font-display font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-lg active:scale-95 transition">
-          <span class="text-sm leading-none">＋</span><span>New</span>
-        </button>
-      </div>
-    </div>
-  </nav>
-
-  <!-- ============================ MODALS ============================ -->
-
-  <!-- Create / Edit task -->
-  <div x-show="modals.task" class="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/55 backdrop-blur-[2px] px-3 pb-3 sm:px-4 sm:pb-5" @click.self="modals.task = false">
-    <div class="w-full max-w-[452px] bg-white rounded-[28px] px-6 pt-4 drawer-safe shadow-2xl border border-slate-100 sheet-enter max-h-[90vh] overflow-y-auto">
-      <div class="w-11 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
-      <div class="flex items-start justify-between gap-3 mb-5">
-        <div>
-          <h3 class="font-display text-xl font-extrabold text-slate-900" x-text="editingId ? 'Edit Task' : 'Assign Daily Task'"></h3>
-          <p class="text-xs text-slate-500 mt-1" x-text="editingId ? 'Update project, date, recurrence, assignee, or hours.' : 'Select or enter a project, assignee, date, and work hours.'"></p>
-        </div>
-        <button type="button" @click="modals.task = false" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 shrink-0">✕</button>
-      </div>
-
-      <form @submit.prevent="saveTask()" class="space-y-4">
-        <!-- Project selector + inline creation -->
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Project</label>
-            <button type="button" @click="inlineProjOpen = !inlineProjOpen; inlineProjName = ''"
-              class="text-[11px] font-extrabold text-cyan-700 hover:text-cyan-800"
-              x-text="inlineProjOpen ? '✕ Cancel' : '+ Enter New Project'"></button>
-          </div>
-          <select x-show="!inlineProjOpen" x-model="form.project" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <template x-for="p in projectNames" :key="p">
-              <option :value="p" :selected="form.project === p" x-text="'📁 ' + p"></option>
-            </template>
-          </select>
-          <div x-show="inlineProjOpen" class="flex gap-2">
-            <input type="text" x-model="inlineProjName" @keydown.enter.prevent="confirmInlineProject()" placeholder="Enter new project name…"
-              class="flex-1 px-3.5 py-2.5 rounded-xl bg-cyan-50/60 border border-cyan-300 font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500" />
-            <button type="button" @click="confirmInlineProject()" class="px-3.5 py-2.5 rounded-xl bg-cyan-700 text-white font-display font-bold text-xs shrink-0">Add</button>
-          </div>
-        </div>
-
-        <!-- Assignee selector + inline employee creation -->
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Assignee</label>
-            <button x-show="employeeNames.length > 0" type="button" @click="inlineEmpOpen = !inlineEmpOpen; inlineEmpName = ''"
-              class="text-[11px] font-extrabold text-indigo-600 hover:text-indigo-700"
-              x-text="inlineEmpOpen ? '✕ Cancel' : '+ Create Employee'"></button>
-          </div>
-          <div x-show="inlineEmpOpen || employeeNames.length === 0" class="space-y-1.5 mb-2.5">
-            <p x-show="employeeNames.length === 0" class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5 font-medium">
-              No employees yet — add a team member below to assign this task.
-            </p>
-            <div class="flex gap-2">
-              <input type="text" x-model="inlineEmpName" @keydown.enter.prevent="confirmInlineEmployee()" placeholder="Enter employee full name…"
-                class="flex-1 px-3.5 py-2 rounded-xl bg-indigo-50/60 border border-indigo-300 font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-              <button type="button" @click="confirmInlineEmployee()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white font-display font-bold text-xs shrink-0">+ Add</button>
-            </div>
-          </div>
-          <div x-show="employeeNames.length > 0" class="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-0.5">
-            <template x-for="e in employeeNames" :key="e">
-              <button type="button" @click="newAssignee = e" class="flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition"
-                :class="newAssignee === e ? 'border-indigo-600 bg-indigo-50/80 ring-2 ring-indigo-500/20' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'">
-                <span class="w-7 h-7 rounded-lg bg-gradient-to-tr text-white font-bold text-[11px] flex items-center justify-center shrink-0" :class="gradOf(e)" x-text="initials(e)"></span>
-                <span class="text-xs font-bold truncate" x-text="e"></span>
-              </button>
+        <div class="flex items-center justify-between gap-2">
+          <h4 class="font-display font-bold text-xs uppercase tracking-wider text-slate-500"
+            x-text="dash.status === 'done' ? 'Completed tasks by person' : dash.status === 'pending' ? 'Pending tasks by person' : 'All tasks by person'"></h4>
+          <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200/80 shrink-0">
+            <template x-for="s in [{v:'all',l:'All'},{v:'done',l:'Completed'},{v:'pending',l:'Pending'}]" :key="s.v">
+              <button type="button" @click="dash.status = s.v" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition"
+                :class="dash.status === s.v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'" x-text="s.l"></button>
             </template>
           </div>
         </div>
 
-        <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Task Title</label>
-          <input type="text" x-model="form.title" required placeholder="e.g., Design homepage hero"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Date</label>
-            <input type="date" x-model="form.date" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Priority</label>
-            <select x-model="form.priority" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="normal">⚡ Normal</option>
-              <option value="high">🔥 High Focus</option>
-              <option value="low">✨ Quick Win</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Recurring -->
-        <div class="bg-violet-50/70 border border-violet-200/80 rounded-2xl p-3.5 space-y-3">
-          <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
-            <div>
-              <span class="text-xs font-bold text-violet-950 block">Recurring Task</span>
-              <span class="text-[11px] text-violet-800/80">Daily, weekly, monthly, or specific days</span>
+        <template x-for="g in dashGroups" :key="'g-' + g.name">
+          <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+            <div class="px-3.5 py-2.5 flex items-center justify-between bg-slate-50 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg text-white text-[10px] font-bold flex items-center justify-center" :class="g.grad" x-text="g.initials"></span>
+                <span class="text-xs font-bold text-slate-900" x-text="g.name"></span>
+              </div>
+              <span class="text-[11px] font-bold text-slate-600" x-text="g.count + (g.count === 1 ? ' task' : ' tasks')"></span>
             </div>
-            <input type="checkbox" x-model="form.recurring" class="w-4 h-4 accent-violet-600 rounded shrink-0" />
-          </label>
-          <div x-show="form.recurring" class="space-y-3 pt-2.5 border-t border-violet-200/80">
-            <select x-model="form.recType" class="w-full px-3 py-2 rounded-xl bg-white border border-violet-200 font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-violet-500">
-              <option value="daily">🔁 Daily</option>
-              <option value="weekly">📅 Weekly (Same weekday)</option>
-              <option value="monthly">🗓️ Monthly (Same day of month)</option>
-              <option value="specific_days">✅ Specific Days</option>
+            <template x-for="t in g.tasks" :key="t.id">
+              <div class="px-3.5 py-2.5 border-b border-slate-100 last:border-0 flex items-center gap-3">
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-bold truncate" :class="isDone(t) ? 'line-through text-slate-400' : 'text-slate-900'" x-text="t.title"></p>
+                  <p class="text-[10px] text-slate-500 truncate" x-text="fmtDate(t.date) + ' · 📁 ' + projOf(t) + ' · ' + fmtH(hoursOf(t))"></p>
+                </div>
+                <div class="w-20 shrink-0">
+                  <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full rounded-full transition-all" :class="isDone(t) ? 'bg-emerald-500' : 'bg-indigo-500'" :style="`width:${pctOf(t)}%`"></div>
+                  </div>
+                  <p class="text-[10px] font-bold text-right mt-1" :class="isDone(t) ? 'text-emerald-600' : 'text-indigo-600'" x-text="pctOf(t) + '%'"></p>
+                </div>
+              </div>
+            </template>
+          </div>
+        </template>
+        <p x-show="dashGroups.length === 0" class="text-center text-xs text-slate-500 py-6">No tasks match this range and filter.</p>
+      </div>
+
+      <!-- NOTES -->
+      <div x-show="tab === 'notes'" class="space-y-3">
+        <div class="flex gap-2">
+          <input type="search" x-model="noteSearch" placeholder="Search notes…"
+            class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="button" @click="openNote()" class="px-4 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm">+ Note</button>
+        </div>
+        <p x-show="filteredNotes.length === 0" class="text-center text-xs text-slate-500 py-8">No notes yet. Tap <strong>+ Note</strong> to add one.</p>
+        <template x-for="n in filteredNotes" :key="n.id">
+          <article @click="openNote(n)" class="rounded-2xl border p-3.5 cursor-pointer active:scale-[.99] transition card-enter" :class="noteColor(n)">
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="font-display font-bold text-sm text-slate-900 truncate" x-text="n.title"></h3>
+              <span class="text-[10px] text-slate-500 shrink-0" x-text="fmtTs(n.updatedAt)"></span>
+            </div>
+            <p class="text-xs text-slate-600 mt-1 whitespace-pre-line line-clamp-3" x-text="n.body"></p>
+            <p class="text-[10px] font-semibold text-slate-400 mt-2" x-text="'✍️ ' + (n.author || 'Team')"></p>
+          </article>
+        </template>
+      </div>
+    </main>
+
+    <nav class="fixed bottom-0 left-0 right-0 flex justify-center pointer-events-none z-20 safe-bottom" x-show="screen === 'app'">
+      <div class="w-full max-w-[480px] px-3.5 pb-1">
+        <div class="pointer-events-auto bg-slate-900/95 backdrop-blur-md text-white border border-white/15 rounded-2xl px-1.5 py-1.5 shadow-2xl flex items-center justify-between gap-1">
+          <template x-for="b in navItems" :key="b.v">
+            <button type="button" @click="go(b.v)" class="relative flex-1 py-1.5 rounded-xl flex flex-col items-center transition"
+              :class="tab === b.v ? 'bg-white/15 text-white' : 'text-slate-400 hover:bg-white/10'">
+              <span class="text-base leading-none" x-text="b.icon"></span>
+              <span class="text-[10px] font-semibold mt-1 leading-none" x-text="b.l"></span>
+              <span x-show="b.v === 'pending' && pendingScope.length > 0"
+                class="absolute top-0 right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-slate-950 text-[9px] font-extrabold flex items-center justify-center"
+                x-text="pendingScope.length"></span>
+            </button>
+          </template>
+          <button type="button" @click="newTask()" class="shrink-0 flex items-center gap-1 bg-gradient-to-r from-indigo-500 to-violet-500 text-white font-display font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-lg active:scale-95 transition">
+            <span class="text-sm leading-none">＋</span><span>New</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Create / edit task -->
+    <div x-show="modals.task" class="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/55 backdrop-blur-[2px] px-3 pb-3 sm:px-4 sm:pb-5" @click.self="modals.task = false">
+      <div class="w-full max-w-[452px] bg-white rounded-[28px] px-6 pt-4 drawer-safe shadow-2xl border border-slate-100 sheet-enter max-h-[90vh] overflow-y-auto">
+        <div class="w-11 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
+        <div class="flex items-start justify-between gap-3 mb-5">
+          <div>
+            <h3 class="font-display text-xl font-extrabold text-slate-900" x-text="editingId ? 'Edit Task' : 'Assign Daily Task'"></h3>
+            <p class="text-xs text-slate-500 mt-1" x-text="editingId ? 'Update project, date, recurrence, assignee, or hours.' : 'Select a project, assignee, date, and work hours.'"></p>
+          </div>
+          <button type="button" @click="modals.task = false" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 shrink-0">✕</button>
+        </div>
+
+        <form @submit.prevent="saveTask()" class="space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Project</label>
+              <button type="button" @click="quickProject()" class="text-[11px] font-extrabold text-indigo-600">+ New Project</button>
+            </div>
+            <select x-model="form.project" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <template x-for="p in projectNames" :key="'opt-' + p">
+                <option :value="p" :selected="form.project === p" x-text="'📁 ' + p"></option>
+              </template>
             </select>
-            <div x-show="form.recType === 'specific_days'" class="grid grid-cols-7 gap-1">
-              <template x-for="(w, i) in WEEKDAYS" :key="i">
-                <button type="button" @click="toggleDay(i)" class="py-2 rounded-xl text-[11px] font-bold border transition"
-                  :class="form.days.includes(i) ? 'bg-violet-600 text-white border-violet-600' : 'bg-white text-slate-700 border-violet-200'" x-text="w"></button>
+            <p x-show="projectNames.length === 0" class="text-[11px] text-amber-700 mt-1.5">No projects yet — create one with “+ New Project”.</p>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Assignee</label>
+            <div class="grid grid-cols-2 gap-2">
+              <template x-for="e in employees" :key="'as-' + e">
+                <button type="button" @click="newAssignee = e" class="flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition"
+                  :class="newAssignee === e ? 'border-indigo-600 bg-indigo-50/80 ring-2 ring-indigo-500/20' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'">
+                  <span class="w-7 h-7 rounded-lg bg-gradient-to-tr text-white font-bold text-[11px] flex items-center justify-center shrink-0" :class="gradOf(e)" x-text="initials(e)"></span>
+                  <span class="text-xs font-bold truncate" x-text="e"></span>
+                </button>
               </template>
             </div>
-            <p class="text-[10px] font-medium text-violet-900" x-text="'Creates tasks across ' + occCount + ' scheduled dates.'"></p>
           </div>
-        </div>
 
-        <!-- Hours & billable -->
-        <div class="bg-indigo-50/60 border border-indigo-100 rounded-2xl p-3.5 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-900">Work Duration</span>
-            <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full text-white" :class="form.billable ? 'bg-indigo-600' : 'bg-amber-500'" x-text="hoursBadge"></span>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Task Title</label>
+            <input type="text" x-model="form.title" required placeholder="e.g., Design homepage hero"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
-          <div class="flex items-center gap-2">
-            <input type="number" x-model="form.hours" min="0.25" max="24" step="0.25" required
-              class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            <template x-for="h in [0.5, 1, 2, 4]" :key="h">
-              <button type="button" @click="form.hours = h" class="px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-indigo-50" x-text="h + 'h'"></button>
-            </template>
-          </div>
-          <label class="flex items-center justify-between pt-1 cursor-pointer select-none">
+
+          <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <span class="text-xs font-bold text-slate-800 block">Billable Task</span>
-              <span class="text-[11px] text-slate-500">Include hours in billable reports</span>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Date</label>
+              <input type="date" x-model="form.date" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
-            <input type="checkbox" x-model="form.billable" class="w-4 h-4 accent-indigo-600 rounded" />
-          </label>
-        </div>
-
-        <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Notes / Deliverables (Optional)</label>
-          <textarea x-model="form.notes" rows="2" placeholder="Add context, links, or checklist details..."
-            class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-        </div>
-
-        <div x-show="editingId && editingSeries" class="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-2">
-          <label class="block text-[11px] font-extrabold uppercase tracking-wider text-indigo-900">Recurring Series Edit Scope</label>
-          <div class="grid grid-cols-2 gap-2">
-            <label class="flex items-center gap-2 p-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-slate-800 cursor-pointer">
-              <input type="radio" x-model="editScope" value="single" class="accent-indigo-600" /><span>This task only</span>
-            </label>
-            <label class="flex items-center gap-2 p-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-slate-800 cursor-pointer">
-              <input type="radio" x-model="editScope" value="series" class="accent-indigo-600" /><span>Whole series</span>
-            </label>
-          </div>
-        </div>
-
-        <button type="submit" :disabled="saving || (employeeNames.length === 0 && !inlineEmpName.trim())"
-          class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-display font-bold text-sm shadow-lg shadow-indigo-600/25 transition disabled:opacity-60"
-          x-text="saving ? 'Saving...' : (editingId ? 'Save Task Changes' : 'Create & Assign Task')"></button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Projects (Enter, Switch & Manage) -->
-  <div x-show="modals.projects" class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] px-3 pb-3 sm:px-4 sm:pb-5" @click.self="modals.projects = false">
-    <div class="w-full max-w-[452px] bg-white rounded-[28px] px-6 pt-4 drawer-safe shadow-2xl border border-slate-100 sheet-enter max-h-[88vh] flex flex-col">
-      <div class="w-11 h-1.5 bg-slate-200 rounded-full mx-auto mb-5 shrink-0"></div>
-      <div class="flex items-start justify-between gap-3 mb-3 shrink-0">
-        <div>
-          <h3 class="font-display text-xl font-extrabold text-slate-900">Projects</h3>
-          <p class="text-xs text-slate-500 mt-1">Enter a new project or tap one to filter & view tasks.</p>
-        </div>
-        <button type="button" @click="modals.projects = false" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 shrink-0">✕</button>
-      </div>
-      <form @submit.prevent="submitProject()" class="flex gap-2 mb-3 shrink-0">
-        <input type="text" x-model="newProjectName" required placeholder="Enter project name (e.g., Website Redesign)…"
-          class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-display font-bold text-xs shrink-0">+ Enter</button>
-      </form>
-      <div class="flex items-center justify-between mb-2 shrink-0">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Active Projects (<span x-text="projectNames.length"></span>)</span>
-        <button x-show="filter.startsWith('proj:')" type="button" @click="filter = 'all'; modals.projects = false"
-          class="text-[11px] font-bold text-indigo-600">Show All Projects</button>
-      </div>
-      <div class="space-y-2 overflow-y-auto flex-1 pr-0.5">
-        <template x-for="p in projectNames" :key="p">
-          <div class="flex items-center justify-between p-3 rounded-2xl border gap-2 transition"
-            :class="filter === 'proj:' + p ? 'bg-cyan-50/90 border-cyan-400' : 'bg-slate-50 border-slate-200/80'">
-            <button type="button" @click="switchProject(p)" class="min-w-0 flex-1 text-left">
-              <p class="font-display font-bold text-xs text-slate-900 truncate" x-text="'📁 ' + p"></p>
-              <p class="text-[11px] text-slate-500 mt-0.5" x-text="projStats(p)"></p>
-            </button>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" @click="switchProject(p)"
-                class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition"
-                :class="filter === 'proj:' + p ? 'bg-cyan-700 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:border-cyan-300'"
-                x-text="filter === 'proj:' + p ? 'Active' : 'Open'"></button>
-              <span x-show="DEFAULT_PROJECTS.includes(p)" class="text-[10px] font-bold px-2 py-1 rounded-md bg-slate-200/70 text-slate-600">Default</span>
-              <button x-show="!DEFAULT_PROJECTS.includes(p)" type="button" @click="removeProject(p)"
-                class="px-2 py-1 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-bold">✕</button>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Priority</label>
+              <select x-model="form.priority" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="normal">⚡ Normal</option>
+                <option value="high">🔥 High Focus</option>
+                <option value="low">✨ Quick Win</option>
+              </select>
             </div>
           </div>
-        </template>
-      </div>
-    </div>
-  </div>
 
-  <!-- Project × Employee report -->
-  <div x-show="modals.report" class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/65 backdrop-blur-[2px] px-2.5 pb-2.5 sm:px-4 sm:pb-5" @click.self="modals.report = false">
-    <div class="w-full max-w-[468px] bg-white rounded-[28px] px-5 pt-4 drawer-safe shadow-2xl border border-slate-100 sheet-enter max-h-[92vh] flex flex-col">
-      <div class="w-11 h-1.5 bg-slate-200 rounded-full mx-auto mb-4 shrink-0"></div>
-      <div class="flex items-start justify-between gap-2 mb-3 shrink-0">
-        <div>
-          <p class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">Billability Analytics</p>
-          <h3 class="font-display text-lg font-extrabold text-slate-900 leading-tight">Project × Employee Report</h3>
-          <p class="text-[11px] text-slate-500 mt-0.5" x-text="reportLabel"></p>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" @click="exportCsv()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold">⬇ CSV</button>
-          <button type="button" @click="modals.report = false" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500">✕</button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200/80 mb-3 shrink-0">
-        <template x-for="p in [{v:'day',l:'Selected Day'},{v:'month',l:'Selected Month'},{v:'all',l:'All Time'}]" :key="p.v">
-          <button type="button" @click="reportPeriod = p.v" class="py-1.5 rounded-lg text-[11px] font-bold transition"
-            :class="reportPeriod === p.v ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'" x-text="p.l"></button>
-        </template>
-      </div>
-
-      <div class="grid grid-cols-2 gap-2 mb-3 shrink-0">
-        <label class="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
-          <span class="text-[10px] font-bold uppercase text-indigo-600">Day</span>
-          <input type="date" x-model="billableDate" @change="billableMonth = monthOf(billableDate)" class="bg-transparent text-[11px] font-bold focus:outline-none text-right" />
-        </label>
-        <label class="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
-          <span class="text-[10px] font-bold uppercase text-emerald-600">Month</span>
-          <input type="month" x-model="billableMonth" class="bg-transparent text-[11px] font-bold focus:outline-none text-right" />
-        </label>
-      </div>
-
-      <div class="grid grid-cols-3 gap-2 mb-3 shrink-0">
-        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80"><span class="text-[10px] font-bold uppercase text-emerald-700 block">Billable</span><span class="font-display text-sm font-extrabold text-emerald-950" x-text="fmtH(matrix.grandBillable)"></span></div>
-        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200/80"><span class="text-[10px] font-bold uppercase text-amber-700 block">Non-Billable</span><span class="font-display text-sm font-extrabold text-amber-950" x-text="fmtH(matrix.grandNon)"></span></div>
-        <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200/80"><span class="text-[10px] font-bold uppercase text-indigo-700 block">Billability %</span><span class="font-display text-sm font-extrabold text-indigo-950" x-text="matrix.pct + '%'"></span></div>
-      </div>
-
-      <div class="rounded-2xl border border-slate-200 overflow-auto flex-1 bg-white">
-        <table class="w-full text-[11px] border-collapse">
-          <thead class="bg-slate-50 border-b border-slate-200">
-            <tr>
-              <th class="px-2.5 py-2 text-left font-extrabold text-slate-700 sticky left-0 bg-slate-50">Project</th>
-              <template x-for="e in employeeNames" :key="e"><th class="px-2 py-2 text-right font-extrabold text-slate-700 whitespace-nowrap" x-text="e.split(' ')[0]"></th></template>
-              <th class="px-2.5 py-2 text-right font-extrabold text-emerald-700 bg-emerald-50/60">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            <template x-for="r in matrix.rows" :key="r.project">
-              <tr class="border-t border-slate-100 hover:bg-slate-50/80">
-                <td class="px-2.5 py-2 font-bold text-slate-900 whitespace-nowrap sticky left-0 bg-white" x-text="r.project"></td>
-                <template x-for="(v, i) in r.cells" :key="i">
-                  <td class="px-2 py-2 text-right font-bold whitespace-nowrap" :class="v > 0 ? 'text-indigo-700' : 'text-slate-300'" x-text="v > 0 ? fmtH(v) : '—'"></td>
+          <div class="bg-violet-50/70 border border-violet-200/80 rounded-2xl p-3.5 space-y-3">
+            <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+              <div>
+                <span class="text-xs font-bold text-violet-950 block">Recurring Task</span>
+                <span class="text-[11px] text-violet-800/80">Daily, weekly, monthly, or specific days</span>
+              </div>
+              <input type="checkbox" x-model="form.recurring" class="w-4 h-4 accent-violet-600 rounded shrink-0" />
+            </label>
+            <div x-show="form.recurring" class="space-y-3 pt-2.5 border-t border-violet-200/80">
+              <select x-model="form.recType" class="w-full px-3 py-2 rounded-xl bg-white border border-violet-200 font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-violet-500">
+                <option value="daily">🔁 Daily</option>
+                <option value="weekly">📅 Weekly (Same weekday)</option>
+                <option value="monthly">🗓️ Monthly (Same day of month)</option>
+                <option value="specific_days">✅ Specific Days</option>
+              </select>
+              <div x-show="form.recType === 'specific_days'" class="grid grid-cols-7 gap-1">
+                <template x-for="(w, i) in WEEKDAYS" :key="'wd-' + i">
+                  <button type="button" @click="toggleDay(i)" class="py-2 rounded-xl text-[11px] font-bold border transition"
+                    :class="form.days.includes(i) ? 'bg-violet-600 text-white border-violet-600' : 'bg-white text-slate-700 border-violet-200'" x-text="w"></button>
                 </template>
-                <td class="px-2.5 py-2 text-right font-extrabold text-emerald-700 whitespace-nowrap bg-emerald-50/40" x-text="fmtH(r.billable)"></td>
-              </tr>
-            </template>
-          </tbody>
-          <tfoot class="bg-slate-100 border-t-2 border-slate-200">
-            <tr>
-              <td class="px-2.5 py-2 font-extrabold text-slate-900 sticky left-0 bg-slate-100">Total Billable</td>
-              <template x-for="(v, i) in matrix.colTotals" :key="i"><td class="px-2 py-2 text-right font-extrabold text-slate-900 whitespace-nowrap" x-text="fmtH(v)"></td></template>
-              <td class="px-2.5 py-2 text-right font-extrabold text-emerald-800 bg-emerald-100/70" x-text="fmtH(matrix.grandBillable)"></td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- Employee Check-In, Create & Switch Staff -->
-  <div x-show="modals.profile" class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] px-3 pb-3 sm:px-4 sm:pb-5" @click.self="modals.profile = false">
-    <div class="w-full max-w-[452px] bg-white rounded-[28px] px-6 pt-4 drawer-safe shadow-2xl border border-slate-100 sheet-enter max-h-[88vh] flex flex-col">
-      <div class="w-11 h-1.5 bg-slate-200 rounded-full mx-auto mb-5 shrink-0"></div>
-      <div class="flex items-start justify-between gap-3 shrink-0">
-        <div>
-          <h3 class="font-display text-xl font-extrabold text-slate-900">Employees & Check-In</h3>
-          <p class="text-xs text-slate-500 mt-1">Create a new employee or tap any staff member to switch.</p>
-        </div>
-        <button type="button" @click="modals.profile = false" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 shrink-0">✕</button>
-      </div>
-
-      <!-- Create new employee form -->
-      <form @submit.prevent="submitEmployee()" class="mt-4 p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200/80 space-y-2 shrink-0">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-900">+ Create New Employee</span>
-          <label class="flex items-center gap-1.5 text-[11px] font-semibold text-indigo-900 cursor-pointer">
-            <input type="checkbox" x-model="switchAfterCreate" class="accent-indigo-600 rounded" />
-            <span>Switch after adding</span>
-          </label>
-        </div>
-        <div class="flex gap-2">
-          <input type="text" x-model="newEmployeeName" required placeholder="Enter employee name…"
-            class="flex-1 px-3.5 py-2 rounded-xl bg-white border border-indigo-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-display font-bold text-xs shrink-0 shadow-sm">+ Create</button>
-        </div>
-      </form>
-
-      <!-- Staff list for switching / deleting -->
-      <div class="flex items-center justify-between mt-3.5 mb-2 shrink-0">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Team Members (<span x-text="employeeNames.length"></span>)</span>
-        <button x-show="employeeNames.length > 0" type="button" @click="clearAllEmployees()"
-          class="text-[11px] font-bold text-rose-600 hover:text-rose-700">Clear All</button>
-      </div>
-      <div class="space-y-2 overflow-y-auto flex-1 pr-0.5">
-        <div x-show="employeeNames.length === 0" class="py-7 px-4 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center">
-          <p class="text-2xl mb-1.5">👥</p>
-          <p class="font-display font-bold text-sm text-slate-800">No Employees Added Yet</p>
-          <p class="text-xs text-slate-500 mt-1">Enter a team member's name above to get started and check in.</p>
-        </div>
-        <template x-for="e in employeeNames" :key="e">
-          <div class="w-full flex items-center justify-between p-3 rounded-2xl border transition gap-2"
-            :class="currentUser === e ? 'border-indigo-600 bg-indigo-50' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'">
-            <button type="button" @click="pickUser(e)" class="flex items-center gap-3 min-w-0 flex-1 text-left">
-              <span class="w-9 h-9 rounded-xl bg-gradient-to-tr text-white font-bold text-xs flex items-center justify-center shrink-0" :class="gradOf(e)" x-text="initials(e)"></span>
-              <span class="min-w-0">
-                <span class="block text-sm font-bold text-slate-900 truncate" x-text="e"></span>
-                <span class="block text-[11px] text-slate-500" x-text="profileInfo(e)"></span>
-              </span>
-            </button>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" @click="pickUser(e)"
-                class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition"
-                :class="currentUser === e ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:border-indigo-300'"
-                x-text="currentUser === e ? 'Active ✓' : 'Switch'"></button>
-              <button type="button" @click="removeEmployee(e)" title="Remove employee"
-                class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-bold">Remove</button>
+              </div>
+              <p class="text-[10px] font-medium text-violet-900" x-text="'Shown on each scheduled date (' + occCount + ' dates); only due dates appear in Pending.'"></p>
             </div>
           </div>
-        </template>
+
+          <div class="bg-indigo-50/60 border border-indigo-100 rounded-2xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-900">Work Duration</span>
+              <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full text-white" :class="form.billable ? 'bg-indigo-600' : 'bg-amber-500'" x-text="hoursBadge"></span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="number" x-model="form.hours" min="0.25" max="24" step="0.25" required
+                class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <template x-for="h in [0.5, 1, 2, 4]" :key="'h-' + h">
+                <button type="button" @click="form.hours = h" class="px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-indigo-50" x-text="h + 'h'"></button>
+              </template>
+            </div>
+            <label class="flex items-center justify-between pt-1 cursor-pointer select-none">
+              <div>
+                <span class="text-xs font-bold text-slate-800 block">Billable Task</span>
+                <span class="text-[11px] text-slate-500">Include hours in billable reports</span>
+              </div>
+              <input type="checkbox" x-model="form.billable" class="w-4 h-4 accent-indigo-600 rounded" />
+            </label>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Notes / Deliverables (Optional)</label>
+            <textarea x-model="form.notes" rows="2" placeholder="Add context, links, or checklist details..."
+              class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          </div>
+
+          <div x-show="editingId && editingSeries" class="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-2">
+            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-indigo-900">Recurring Series Edit Scope</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center gap-2 p-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-slate-800 cursor-pointer">
+                <input type="radio" x-model="editScope" value="single" class="accent-indigo-600" /><span>This task only</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-slate-800 cursor-pointer">
+                <input type="radio" x-model="editScope" value="series" class="accent-indigo-600" /><span>Whole series</span>
+              </label>
+            </div>
+          </div>
+
+          <button type="submit" :disabled="saving"
+            class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-display font-bold text-sm shadow-lg shadow-indigo-600/25 transition disabled:opacity-60"
+            x-text="saving ? 'Saving...' : (editingId ? 'Save Task Changes' : 'Create & Assign Task')"></button>
+        </form>
       </div>
     </div>
-  </div>
 
-  <!-- Notes editor -->
-  <div x-show="modals.note" class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] px-3 pb-3 sm:px-4 sm:pb-5" @click.self="modals.note = false">
-    <div class="w-full max-w-[452px] bg-white rounded-[28px] px-6 pt-4 drawer-safe shadow-2xl border border-slate-100 sheet-enter max-h-[90vh] overflow-y-auto">
-      <div class="w-11 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="font-display text-xl font-extrabold text-slate-900" x-text="noteForm.id ? 'Edit Note' : 'New Note'"></h3>
-        <button type="button" @click="modals.note = false" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500">✕</button>
+    <!-- Projects -->
+    <div x-show="modals.projects" class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] px-3 pb-3 sm:px-4 sm:pb-5" @click.self="modals.projects = false">
+      <div class="w-full max-w-[452px] bg-white rounded-[28px] px-6 pt-4 drawer-safe shadow-2xl border border-slate-100 sheet-enter max-h-[88vh] flex flex-col">
+        <div class="w-11 h-1.5 bg-slate-200 rounded-full mx-auto mb-5 shrink-0"></div>
+        <div class="flex items-start justify-between gap-3 mb-3 shrink-0">
+          <div>
+            <h3 class="font-display text-xl font-extrabold text-slate-900">Projects</h3>
+            <p class="text-xs text-slate-500 mt-1">Track billable hours per project & employee.</p>
+          </div>
+          <button type="button" @click="modals.projects = false" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 shrink-0">✕</button>
+        </div>
+        <form @submit.prevent="submitProject()" class="flex gap-2 mb-4 shrink-0">
+          <input type="text" x-model="newProjectName" required placeholder="e.g., Website Redesign…"
+            class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-display font-bold text-xs shrink-0">+ Add</button>
+        </form>
+        <div class="space-y-2 overflow-y-auto flex-1 pr-0.5">
+          <p x-show="projectNames.length === 0" class="text-center text-xs text-slate-500 py-6">No projects yet. Add your first project above.</p>
+          <template x-for="p in projectNames" :key="'pm-' + p">
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200/80 gap-2">
+              <div class="min-w-0">
+                <p class="font-display font-bold text-xs text-slate-900 truncate" x-text="'📁 ' + p"></p>
+                <p class="text-[11px] text-slate-500 mt-0.5" x-text="projStats(p)"></p>
+              </div>
+              <button type="button" @click="removeProject(p)"
+                class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-bold shrink-0">Remove</button>
+            </div>
+          </template>
+        </div>
       </div>
-      <p x-show="noteLocked" class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3" x-text="'🔒 Only ' + noteForm.author + ' can edit this note'"></p>
-      <input type="text" x-model="noteForm.title" :disabled="noteLocked" placeholder="Title"
-        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60" />
-      <textarea x-model="noteForm.body" :disabled="noteLocked" rows="7" placeholder="Write your note…"
-        class="w-full mt-2.5 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"></textarea>
-      <div class="flex items-center gap-2 mt-3">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mr-1">Color</span>
-        <template x-for="c in Object.keys(NOTE_COLORS)" :key="c">
-          <button type="button" @click="noteForm.color = c" :disabled="noteLocked"
-            class="w-6 h-6 rounded-full border-2 transition" :class="[ 'bg-' + c + '-500', noteForm.color === c ? 'border-slate-900 scale-110' : 'border-white' ]"></button>
-        </template>
+    </div>
+
+    <!-- Report -->
+    <div x-show="modals.report" class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/65 backdrop-blur-[2px] px-2.5 pb-2.5 sm:px-4 sm:pb-5" @click.self="modals.report = false">
+      <div class="w-full max-w-[468px] bg-white rounded-[28px] px-5 pt-4 drawer-safe shadow-2xl border border-slate-100 sheet-enter max-h-[92vh] flex flex-col">
+        <div class="w-11 h-1.5 bg-slate-200 rounded-full mx-auto mb-4 shrink-0"></div>
+        <div class="flex items-start justify-between gap-2 mb-3 shrink-0">
+          <div>
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">Billability Analytics</p>
+            <h3 class="font-display text-lg font-extrabold text-slate-900 leading-tight">Project × Employee Report</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5" x-text="reportLabel"></p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" @click="exportCsv()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold">⬇ CSV</button>
+            <button type="button" @click="modals.report = false" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500">✕</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200/80 mb-3 shrink-0">
+          <template x-for="p in [{v:'day',l:'Selected Day'},{v:'month',l:'Selected Month'},{v:'all',l:'All Time'}]" :key="'rp-' + p.v">
+            <button type="button" @click="reportPeriod = p.v" class="py-1.5 rounded-lg text-[11px] font-bold transition"
+              :class="reportPeriod === p.v ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'" x-text="p.l"></button>
+          </template>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mb-3 shrink-0">
+          <label class="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-[10px] font-bold uppercase text-indigo-600">Day</span>
+            <input type="date" x-model="billableDate" @change="billableMonth = monthOf(billableDate)" class="bg-transparent text-[11px] font-bold focus:outline-none text-right" />
+          </label>
+          <label class="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-[10px] font-bold uppercase text-emerald-600">Month</span>
+            <input type="month" x-model="billableMonth" class="bg-transparent text-[11px] font-bold focus:outline-none text-right" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 mb-3 shrink-0">
+          <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80"><span class="text-[10px] font-bold uppercase text-emerald-700 block">Billable</span><span class="font-display text-sm font-extrabold text-emerald-950" x-text="fmtH(matrix.grandBillable)"></span></div>
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200/80"><span class="text-[10px] font-bold uppercase text-amber-700 block">Non-Billable</span><span class="font-display text-sm font-extrabold text-amber-950" x-text="fmtH(matrix.grandNon)"></span></div>
+          <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200/80"><span class="text-[10px] font-bold uppercase text-indigo-700 block">Billability %</span><span class="font-display text-sm font-extrabold text-indigo-950" x-text="matrix.pct + '%'"></span></div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 overflow-auto flex-1 bg-white">
+          <table class="w-full text-[11px] border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200">
+              <tr>
+                <th class="px-2.5 py-2 text-left font-extrabold text-slate-700 sticky left-0 bg-slate-50">Project</th>
+                <template x-for="e in employees" :key="'th-' + e"><th class="px-2 py-2 text-right font-extrabold text-slate-700 whitespace-nowrap" x-text="e.split(' ')[0]"></th></template>
+                <th class="px-2.5 py-2 text-right font-extrabold text-emerald-700 bg-emerald-50/60">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-for="r in matrix.rows" :key="'tr-' + r.project">
+                <tr class="border-t border-slate-100 hover:bg-slate-50/80">
+                  <td class="px-2.5 py-2 font-bold text-slate-900 whitespace-nowrap sticky left-0 bg-white" x-text="r.project"></td>
+                  <template x-for="(v, i) in r.cells" :key="'c-' + i">
+                    <td class="px-2 py-2 text-right font-bold whitespace-nowrap" :class="v > 0 ? 'text-indigo-700' : 'text-slate-300'" x-text="v > 0 ? fmtH(v) : '—'"></td>
+                  </template>
+                  <td class="px-2.5 py-2 text-right font-extrabold text-emerald-700 whitespace-nowrap bg-emerald-50/40" x-text="fmtH(r.billable)"></td>
+                </tr>
+              </template>
+            </tbody>
+            <tfoot class="bg-slate-100 border-t-2 border-slate-200">
+              <tr>
+                <td class="px-2.5 py-2 font-extrabold text-slate-900 sticky left-0 bg-slate-100">Total Billable</td>
+                <template x-for="(v, i) in matrix.colTotals" :key="'ct-' + i"><td class="px-2 py-2 text-right font-extrabold text-slate-900 whitespace-nowrap" x-text="fmtH(v)"></td></template>
+                <td class="px-2.5 py-2 text-right font-extrabold text-emerald-800 bg-emerald-100/70" x-text="fmtH(matrix.grandBillable)"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       </div>
-      <div class="grid grid-cols-2 gap-2.5 pt-5 pb-1">
-        <button type="button" @click="removeNote()" x-show="noteForm.id && !noteLocked"
-          class="py-3 rounded-2xl bg-rose-50 text-rose-700 border border-rose-200 text-sm font-bold">Delete</button>
-        <button type="button" @click="saveNote()" :disabled="noteLocked"
-          class="py-3 rounded-2xl bg-indigo-600 text-white text-sm font-bold shadow-lg shadow-indigo-600/25 disabled:opacity-50"
-          :class="noteForm.id && !noteLocked ? '' : 'col-span-2'">Save Note</button>
+    </div>
+
+    <!-- Account & workspace -->
+    <div x-show="modals.account" class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] px-3 pb-3 sm:px-4 sm:pb-5" @click.self="modals.account = false">
+      <div class="w-full max-w-[452px] bg-white rounded-[28px] px-6 pt-4 drawer-safe shadow-2xl border border-slate-100 sheet-enter">
+        <div class="w-11 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
+        <div class="flex items-center gap-3">
+          <span class="w-12 h-12 rounded-2xl bg-gradient-to-tr text-white font-bold flex items-center justify-center" :class="gradOf(currentUser)" x-text="initials(currentUser)"></span>
+          <div class="min-w-0">
+            <h3 class="font-display text-lg font-extrabold text-slate-900 truncate" x-text="currentUser"></h3>
+            <p class="text-xs text-slate-500">@<span x-text="username"></span> · <span x-text="role === 'owner' ? 'Owner' : 'Member'"></span></p>
+          </div>
+        </div>
+        <div class="mt-5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Workspace</p>
+          <p class="font-display font-bold text-sm text-slate-900" x-text="orgName"></p>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <div>
+              <p class="text-[10px] text-slate-500">Invite code for teammates</p>
+              <p class="font-mono font-bold tracking-widest text-indigo-700" x-text="orgCode || '—'"></p>
+            </div>
+            <button type="button" @click="copyCode()" class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700">Copy</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 mt-5">
+          <button type="button" @click="switchOrg()" class="py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold">Switch workspace</button>
+          <button type="button" @click="logout()" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold shadow-sm">Log out</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notes editor -->
+    <div x-show="modals.note" class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] px-3 pb-3 sm:px-4 sm:pb-5" @click.self="modals.note = false">
+      <div class="w-full max-w-[452px] bg-white rounded-[28px] px-6 pt-4 drawer-safe shadow-2xl border border-slate-100 sheet-enter max-h-[90vh] overflow-y-auto">
+        <div class="w-11 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-display text-xl font-extrabold text-slate-900" x-text="noteForm.id ? 'Edit Note' : 'New Note'"></h3>
+          <button type="button" @click="modals.note = false" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500">✕</button>
+        </div>
+        <p x-show="noteLocked" class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3" x-text="'🔒 Only ' + noteForm.author + ' can edit this note'"></p>
+        <input type="text" x-model="noteForm.title" :disabled="noteLocked" placeholder="Title"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60" />
+        <textarea x-model="noteForm.body" :disabled="noteLocked" rows="7" placeholder="Write your note…"
+          class="w-full mt-2.5 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"></textarea>
+        <div class="flex items-center gap-2 mt-3">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mr-1">Color</span>
+          <template x-for="c in Object.keys(NOTE_COLORS)" :key="'nc-' + c">
+            <button type="button" @click="noteForm.color = c" :disabled="noteLocked"
+              class="w-6 h-6 rounded-full border-2 transition" :class="['bg-' + c + '-500', noteForm.color === c ? 'border-slate-900 scale-110' : 'border-white']"></button>
+          </template>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-5 pb-1">
+          <button type="button" @click="removeNote()" x-show="noteForm.id && !noteLocked"
+            class="py-3 rounded-2xl bg-rose-50 text-rose-700 border border-rose-200 text-sm font-bold">Delete</button>
+          <button type="button" @click="saveNote()" :disabled="noteLocked"
+            class="py-3 rounded-2xl bg-indigo-600 text-white text-sm font-bold shadow-lg shadow-indigo-600/25 disabled:opacity-50"
+            :class="noteForm.id && !noteLocked ? '' : 'col-span-2'">Save Note</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6 AM briefing -->
+    <div x-show="modals.morning" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-[2px] px-4" @click.self="modals.morning = false">
+      <div class="w-full max-w-[432px] bg-white rounded-[28px] p-6 shadow-2xl border border-slate-100 card-enter max-h-[85vh] flex flex-col">
+        <div class="flex items-start justify-between gap-3 mb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xs font-extrabold shrink-0">6AM</div>
+            <div>
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Daily Morning Briefing</p>
+              <h3 class="font-display text-lg font-extrabold text-slate-900 leading-tight">Pending Tasks for Today</h3>
+            </div>
+          </div>
+          <button type="button" @click="modals.morning = false" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 shrink-0">✕</button>
+        </div>
+        <p class="text-xs text-slate-500 mb-3" x-text="morningSub"></p>
+        <div class="space-y-2 overflow-y-auto pr-0.5 flex-1 max-h-[52vh]">
+          <template x-for="t in pendingScope" :key="'m-' + t.id">
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/90 flex items-start justify-between gap-2.5">
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold text-slate-900 truncate" x-text="t.title"></p>
+                <p class="text-[11px] text-slate-500 mt-0.5" x-text="'📁 ' + projOf(t) + ' · ' + t.assignee + ' · ' + fmtH(hoursOf(t))"></p>
+              </div>
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0" x-text="pctOf(t) + '%'"></span>
+            </div>
+          </template>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-4 mt-3 border-t border-slate-100">
+          <button type="button" @click="testMorning()" class="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold">Test 6 AM Popup</button>
+          <button type="button" @click="modals.morning = false; go('pending')" class="py-2.5 px-3 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm">Open Pending List</button>
+        </div>
       </div>
     </div>
   </div>
@@ -893,19 +937,22 @@
   </div>
 </div>
 
-<!-- ============================ APP LOGIC (Alpine.js + Firebase) ============================ -->
+<!-- ============================ APP LOGIC (Alpine.js + Firebase, multi-tenant) ============================ -->
 <script>
   // ---------- 1. CONFIG ----------
-  const EMPLOYEES = [];
-  const FALLBACK_GRADS = [
-    "from-indigo-500 to-blue-600",
-    "from-fuchsia-500 to-pink-600",
-    "from-emerald-500 to-teal-600",
-    "from-amber-500 to-orange-600",
-    "from-cyan-500 to-sky-600",
-    "from-violet-500 to-purple-600"
-  ];
-  const DEFAULT_PROJECTS = ["General / Internal", "Client Delivery", "Web & App Development"];
+  const FIREBASE = {
+    apiKey: "AIzaSyBYGEGKoW7_v0fZs25Qj2nI4Qi3AKIDuCA",
+    authDomain: "taskity-demo.firebaseapp.com",
+    projectId: "taskity-demo",
+    storageBucket: "taskity-demo.firebasestorage.app",
+    messagingSenderId: "372618123312",
+    appId: "1:372618123312:web:dec2f90ea355e265baf5f5",
+    measurementId: "G-KGVVMLHCJ4"
+  };
+  const FB_APP = "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  const FB_FS = "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // UI option lists (presentation only, not business data)
   const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const NOTE_COLORS = {
     indigo: "bg-indigo-50 border-indigo-200",
@@ -919,17 +966,8 @@
     low: ["✨ Quick Win", "bg-emerald-50 text-emerald-600 border-emerald-200/70"],
     normal: ["⚡ Normal", "bg-indigo-50 text-indigo-600 border-indigo-200/70"]
   };
-  const firebaseConfig = {
-    apiKey: "AIzaSyBYGEGKoW7_v0fZs25Qj2nI4Qi3AKIDuCA",
-    authDomain: "taskity-demo.firebaseapp.com",
-    projectId: "taskity-demo",
-    storageBucket: "taskity-demo.firebasestorage.app",
-    messagingSenderId: "372618123312",
-    appId: "1:372618123312:web:dec2f90ea355e265baf5f5",
-    measurementId: "G-KGVVMLHCJ4"
-  };
-  const FB_APP = "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  const FB_FS = "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  const NO_PROJECT = "No project";
+  const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
   // ---------- 2. DATE / FORMAT / DATA HELPERS ----------
   const pad = n => String(n).padStart(2, "0");
@@ -953,10 +991,11 @@
     return parseISO(s).toLocaleDateString("en-US", { weekday: "long" });
   };
   const initials = n => n ? n.trim().split(/\s+/).slice(0, 2).map(p => p[0].toUpperCase()).join("") : "?";
+  const GRADS = ["from-indigo-500 to-blue-600", "from-emerald-500 to-teal-600", "from-fuchsia-500 to-pink-600", "from-amber-500 to-orange-600", "from-cyan-500 to-sky-600", "from-violet-500 to-purple-600"];
   const gradOf = n => {
     let h = 0;
     for (const c of n || "") h = c.charCodeAt(0) + ((h << 5) - h);
-    return FALLBACK_GRADS[Math.abs(h) % FALLBACK_GRADS.length];
+    return GRADS[Math.abs(h) % GRADS.length];
   };
   const hoursOf = t => {
     if (t.hours !== undefined && t.hours !== null && t.hours !== "" && !isNaN(Number(t.hours))) return r2(Number(t.hours));
@@ -970,7 +1009,7 @@
     return 0;
   };
   const billableHrs = t => t.billable === false ? 0 : hoursOf(t);
-  const projOf = t => (t.project || "").trim() || DEFAULT_PROJECTS[0];
+  const projOf = t => (t.project || "").trim() || NO_PROJECT;
   const isDone = t => Number(t.progress || 0) === 100;
   const pctOf = t => Number(t.progress || 0);
   const prio = t => PRIO[t.priority] || PRIO.normal;
@@ -986,7 +1025,6 @@
       ? { label: "Active", color: "#4f46e5", text: "text-indigo-600", badge: "bg-indigo-50 text-indigo-700 border-indigo-200" }
       : { label: "To Do", color: "#94a3b8", text: "text-slate-500", badge: "bg-slate-100 text-slate-600 border-slate-200" };
 
-  // Generates the dates a task occurs on
   function occurrences(date, recurring, type, days = []) {
     const start = parseISO(date || TODAY);
     if (!recurring) return [isoOf(start)];
@@ -1007,42 +1045,63 @@
     return out.length ? out : [isoOf(start)];
   }
 
-  // ---------- 3. LOCAL STORAGE ----------
+  // ---------- 3. PASSWORD HASHING (PBKDF2-SHA256, per-user salt) ----------
+  const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  const newSalt = () => toHex(crypto.getRandomValues(new Uint8Array(16)));
+  async function hashPassword(salt, password) {
+    if (!window.crypto || !crypto.subtle) throw new Error("Open the app over https or localhost to use accounts.");
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits(
+      { name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: 100000 }, key, 256);
+    return toHex(bits);
+  }
+  function inviteCode() {
+    const b = crypto.getRandomValues(new Uint8Array(6));
+    return [...b].map(x => CODE_CHARS[x % CODE_CHARS.length]).join("");
+  }
+
+  // ---------- 4. LOCAL CACHE (scoped per workspace) ----------
   const readLS = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (e) { return fallback; } };
   const writeLS = (key, v) => localStorage.setItem(key, JSON.stringify(v));
-  writeLS("taskity_fallback_tasks", readLS("taskity_fallback_tasks", []).filter(t =>
-    !String(t.id || "").startsWith("demo-") && !["Alex Rivera", "Maya Lin", "Jordan Vance", "Samira Patel"].includes(t.assignee)));
+  const SESSION_KEY = "taskity_session";
 
-  const initialProjects = () => {
-    const saved = readLS("taskity_projects", []);
-    return saved.length ? saved : DEFAULT_PROJECTS.map((name, i) => ({ id: `default-proj-${i}`, name }));
-  };
-  const initialEmployees = () => {
-    const saved = readLS("taskity_employees", []);
-    return Array.isArray(saved) ? saved.filter(e => e && e.name) : [];
-  };
-  const initialRemovedEmployees = () => {
-    const saved = readLS("taskity_removed_employees", []);
-    return Array.isArray(saved) ? saved : [];
-  };
-  const storedUser = (localStorage.getItem("taskity_user") || "").trim();
-
-  // Shared helpers exposed to the Alpine templates
   const H = {
-    EMPLOYEES, DEFAULT_PROJECTS, WEEKDAYS, NOTE_COLORS, TODAY, THIS_MONTH,
+    WEEKDAYS, NOTE_COLORS, TODAY, THIS_MONTH, NO_PROJECT,
     fmtDate, fmtTs, fmtMonth, fmtH, relDay, initials, gradOf, hoursOf, billableHrs,
     projOf, isDone, pctOf, monthOf, sameUser, progMeta, recBadge, prio
   };
 
-  // Firebase handles (set once the modules load)
   let DB = null, FS = null;
+  let unsubs = [];   // Firestore listeners for the active workspace
 
-  // ---------- 4. ALPINE COMPONENT ----------
+  // ---------- 5. ALPINE COMPONENT ----------
   document.addEventListener("alpine:init", () => {
     Alpine.data("taskity", () => ({
       ...H,
 
-      // ----- state -----
+      // ----- session & navigation -----
+      screen: "auth",              // auth | org | app
+      currentUser: "",             // display name of the logged-in person
+      username: "",
+      orgId: "",
+      orgName: "",
+      orgCode: "",
+      role: "member",
+      myOrgs: [],                  // workspaces this user belongs to
+      orgForm: { name: "" },
+      joinCode: "",
+      orgBusy: false,
+      orgError: "",
+
+      // ----- auth -----
+      authMode: "login",
+      authBusy: false,
+      authError: "",
+      auth: { name: "", username: "", password: "", confirm: "" },
+
+      // ----- workspace data (scoped by orgId) -----
+      members: [],                // [{username, name, role}]
       tab: "tasks",
       filter: "all",
       selectedDate: TODAY,
@@ -1050,17 +1109,8 @@
       billableMonth: THIS_MONTH,
       summaryTab: "employees",
       reportPeriod: "month",
-      employees: initialEmployees(),
-      removedEmployees: initialRemovedEmployees(),
-      currentUser: storedUser,
-      newAssignee: storedUser || initialEmployees()[0]?.name || "",
-      newEmployeeName: "",
-      switchAfterCreate: true,
-      inlineEmpOpen: false,
-      inlineEmpName: "",
-      inlineProjOpen: false,
-      inlineProjName: "",
-      projects: initialProjects(),
+      newAssignee: "",
+      projects: [],
       tasks: [],
       notes: [],
       useLocal: false,
@@ -1070,7 +1120,7 @@
       syncText: "Connecting...",
       expanded: {},
       drag: {},
-      modals: { task: false, projects: false, report: false, profile: false, note: false },
+      modals: { task: false, projects: false, report: false, account: false, morning: false, note: false },
       form: {},
       editingId: null,
       editingSeries: false,
@@ -1096,6 +1146,7 @@
       navItems: [
         { v: "dashboard", icon: "📊", l: "Dashboard" },
         { v: "tasks", icon: "✅", l: "Tasks" },
+        { v: "pending", icon: "⏳", l: "Pending" },
         { v: "notes", icon: "📝", l: "Notes" }
       ],
       toastOn: false,
@@ -1108,55 +1159,66 @@
       // ----- lifecycle -----
       init() {
         this.form = this.blankForm();
-        this.$watch("currentUser", v => {
-          if (v) localStorage.setItem("taskity_user", v);
-          else localStorage.removeItem("taskity_user");
-          if (v) this.newAssignee = v;
-        });
+        const s = readLS(SESSION_KEY, null);
+        if (s && s.username && s.name) {
+          this.username = s.username;
+          this.currentUser = s.name;
+          this.newAssignee = s.name;
+          if (s.orgId) {
+            this.enterOrgState(s);
+            this.loadLocalOrg();
+          } else {
+            this.screen = "org";
+          }
+        }
         window.addEventListener("beforeinstallprompt", e => {
           e.preventDefault();
           this.deferredPrompt = e;
           this.canInstall = true;
         });
         this.initFirebase();
-        if (!this.currentUser || this.employeeNames.length === 0) {
-          setTimeout(() => (this.modals.profile = true), 500);
-        }
+        setInterval(() => this.checkMorning(), 30000);
+        setTimeout(() => this.checkMorning(), 700);
       },
 
       // ----- getters -----
-      get employeeNames() {
-        const s = new Set(EMPLOYEES);
-        const blocked = new Set((this.removedEmployees || []).map(x => x.trim().toLowerCase()));
-        this.employees.forEach(e => {
-          const n = (e.name || "").trim();
-          if (n && !blocked.has(n.toLowerCase())) s.add(n);
-        });
-        if (this.currentUser && !blocked.has(this.currentUser.trim().toLowerCase())) {
-          s.add(this.currentUser.trim());
-        }
-        return [...s];
-      },
+      get employees() { return this.members.map(m => m.name); },
       get projectNames() {
-        const s = new Set(DEFAULT_PROJECTS);
+        const s = new Set();
         this.projects.forEach(p => p.name && s.add(p.name.trim()));
         this.tasks.forEach(t => t.project && s.add(t.project.trim()));
         return [...s];
       },
+      get pendingScope() {
+        return this.tasks
+          .filter(t => !isDone(t) && t.date && t.date <= TODAY && sameUser(t.assignee, this.currentUser))
+          .sort((a, b) => (a.date || "").localeCompare(b.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
+      },
+      get pendingSub() { return `${this.currentUser.split(" ")[0]}'s unfinished queue`; },
+      get carryCount() { return this.tasks.filter(t => this.isCarry(t)).length; },
+      get carryText() {
+        const n = this.carryCount;
+        return `${this.currentUser.split(" ")[0]}: ${n} unfinished ${n === 1 ? "task" : "tasks"} from earlier dates`;
+      },
       get listTasks() {
-        let list = this.tasks.filter(t => t.date === this.selectedDate);
+        const pending = this.tab === "pending";
+        let list = pending ? this.pendingScope : this.tasks.filter(t => t.date === this.selectedDate || this.isCarry(t));
         const f = this.filter;
-        if (f === "mine") list = list.filter(t => sameUser(t.assignee, this.currentUser));
-        else if (f === "active") list = list.filter(t => pctOf(t) > 0 && pctOf(t) < 100);
-        else if (f === "done") list = list.filter(t => isDone(t));
-        else if (f.startsWith("emp:")) list = list.filter(t => t.assignee === f.slice(4));
-        else if (f.startsWith("proj:")) list = list.filter(t => projOf(t) === f.slice(5));
-        return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        if (!pending) {
+          if (f === "mine") list = list.filter(t => sameUser(t.assignee, this.currentUser));
+          else if (f === "active") list = list.filter(t => pctOf(t) > 0 && pctOf(t) < 100);
+          else if (f === "done") list = list.filter(t => isDone(t));
+          else if (f.startsWith("emp:")) list = list.filter(t => t.assignee === f.slice(4));
+          else if (f.startsWith("proj:")) list = list.filter(t => projOf(t) === f.slice(5));
+        }
+        if (pending) return list;
+        return list.sort((a, b) => (Number(this.isCarry(b)) - Number(this.isCarry(a))) || (b.createdAt || 0) - (a.createdAt || 0));
       },
       get emptyLabel() {
+        if (this.tab === "pending") return "No pending tasks for you";
         if (this.filter.startsWith("proj:")) return `No tasks under "${this.filter.slice(5)}" on this day`;
         if (this.filter.startsWith("emp:")) return `No tasks for ${this.filter.slice(4)} on this day`;
-        if (this.filter === "mine" && this.currentUser) return `No tasks for ${this.currentUser} on this day`;
+        if (this.filter === "mine") return "No tasks for you on this day or pending";
         return "No tasks scheduled for this day";
       },
       get pulse() {
@@ -1193,7 +1255,7 @@
           const e = f.slice(4);
           label = e.split(" ")[0];
           pred = t => t.assignee === e;
-        } else if (f === "mine" && this.currentUser) {
+        } else if (f === "mine") {
           const me = this.currentUser;
           label = me.split(" ")[0];
           pred = t => sameUser(t.assignee, me);
@@ -1204,7 +1266,7 @@
         if (this.summaryTab === "projects") {
           return this.projectNames.map(p => ({ key: p, label: p, icon: "📁", cls: "bg-cyan-100 text-cyan-800", ...this.hrsFor(t => projOf(t) === p) }));
         }
-        return this.employeeNames.map(e => ({
+        return this.employees.map(e => ({
           key: e, label: e, icon: initials(e), cls: `bg-gradient-to-tr ${gradOf(e)} text-white`,
           ...this.hrsFor(t => t.assignee === e)
         }));
@@ -1223,7 +1285,7 @@
       },
       get matrix() {
         const tasks = this.reportTasks;
-        const emps = this.employeeNames;
+        const emps = this.employees;
         const rows = this.projectNames.map(p => {
           const inProj = tasks.filter(t => projOf(t) === p);
           const cells = emps.map(e => r2(inProj.filter(t => t.assignee === e && t.billable !== false).reduce((s, t) => s + hoursOf(t), 0)));
@@ -1237,9 +1299,7 @@
         const total = grandBillable + grandNon;
         return { rows, colTotals, grandBillable, grandNon, pct: total ? Math.round((grandBillable / total) * 100) : 0 };
       },
-      get hoursBadge() {
-        return `${fmtH(this.form.hours)} ${this.form.billable ? "Billable" : "Non-Billable"}`;
-      },
+      get hoursBadge() { return `${fmtH(this.form.hours)} ${this.form.billable ? "Billable" : "Non-Billable"}`; },
       get occCount() { return occurrences(this.form.date, this.form.recurring, this.form.recType, this.form.days).length; },
       get noteLocked() {
         const f = this.noteForm;
@@ -1267,25 +1327,28 @@
         if (this.dash.range === "custom") return `${fmtDate(this.dash.from)} → ${fmtDate(this.dash.to)}`;
         return this.ranges.find(r => r.v === this.dash.range)?.l || "";
       },
+      get dashOverdue() {
+        return this.tasks.filter(t => !isDone(t) && t.date && t.date < TODAY &&
+          (this.dash.person === "all" || sameUser(t.assignee, this.dash.person))).length;
+      },
       get dashStats() {
         const list = this.dashTasks;
         const done = list.filter(t => isDone(t)).length;
-        const inProgress = list.filter(t => !isDone(t)).length;
         return {
           total: list.length,
           done,
-          inProgress,
+          pending: list.length - done,
           avg: list.length ? Math.round(list.reduce((s, t) => s + pctOf(t), 0) / list.length) : 0,
           billable: r2(list.reduce((s, t) => s + billableHrs(t), 0))
         };
       },
-      get dashPeople() { return this.dash.person === "all" ? this.employeeNames : [this.dash.person]; },
+      get dashPeople() { return this.dash.person === "all" ? this.employees : [this.dash.person]; },
       get dashOwners() {
         return this.dashPeople.map(n => {
           const mine = this.dashTasks.filter(t => sameUser(t.assignee, n));
           const done = mine.filter(t => isDone(t)).length;
           return {
-            name: n, total: mine.length, done,
+            name: n, total: mine.length, done, pending: mine.length - done,
             avg: mine.length ? Math.round(mine.reduce((s, t) => s + pctOf(t), 0) / mine.length) : 0,
             pct: mine.length ? Math.round((done / mine.length) * 100) : 0,
             billable: r2(mine.reduce((s, t) => s + billableHrs(t), 0))
@@ -1296,13 +1359,19 @@
         const st = this.dash.status;
         return this.dashPeople.map(n => {
           const list = this.dashTasks
-            .filter(t => sameUser(t.assignee, n) && (st === "done" ? isDone(t) : st === "active" ? !isDone(t) : true))
+            .filter(t => sameUser(t.assignee, n) && (st === "done" ? isDone(t) : st === "pending" ? !isDone(t) : true))
             .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
           return { name: n, initials: initials(n), grad: `bg-gradient-to-tr ${gradOf(n)} text-white`, tasks: list, count: list.length };
         }).filter(g => g.count > 0);
       },
+      get morningSub() {
+        const n = this.pendingScope.length;
+        return n
+          ? `${n} pending task${n === 1 ? "" : "s"} for you on ${fmtDate(TODAY)}.`
+          : `All caught up for ${fmtDate(TODAY)} — no pending tasks.`;
+      },
 
-      // ----- small UI helpers -----
+      // ----- UI helpers -----
       toast(msg, icon = "✅") {
         this.toastMsg = msg;
         this.toastIcon = icon;
@@ -1322,7 +1391,7 @@
         this.selectedDate = iso;
         this.billableDate = iso;
         this.billableMonth = monthOf(iso);
-        this.tab = "tasks";
+        if (this.tab === "pending") this.tab = "tasks";
       },
       toggle(id) { this.expanded[id] = !this.expanded[id]; },
       chipCls(v) {
@@ -1332,13 +1401,14 @@
         if (v.startsWith("proj:")) return base + (on ? "bg-cyan-700 text-white shadow-sm" : "bg-cyan-50/70 text-cyan-900 border border-cyan-200");
         return base + (on ? "bg-slate-900 text-white shadow-sm" : "bg-white text-slate-600 border border-slate-200");
       },
-      canEdit(t) { return !this.currentUser || sameUser(t.assignee, this.currentUser); },
-      assignedBy(t) { return t.createdBy && t.createdBy !== t.assignee ? `Assigned by ${t.createdBy}` : "Daily deliverable"; },
-      profileInfo(e) {
-        const today = this.tasks.filter(t => t.date === TODAY && t.assignee === e).length;
-        const total = this.tasks.filter(t => t.assignee === e).length;
-        return `${today} today · ${total} total`;
+      isCarry(t) {
+        if (isDone(t) || !t.date || t.date > TODAY) return false;
+        if (this.currentUser && !sameUser(t.assignee, this.currentUser)) return false;
+        const cap = this.selectedDate < TODAY ? this.selectedDate : TODAY;
+        return t.date < cap;
       },
+      canEdit(t) { return sameUser(t.assignee, this.currentUser); },
+      assignedBy(t) { return t.createdBy && t.createdBy !== t.assignee ? `Assigned by ${t.createdBy}` : "Daily deliverable"; },
       projStats(name) {
         const ts = this.tasks.filter(t => projOf(t) === name);
         return `${ts.length} tasks · ${fmtH(ts.reduce((s, t) => s + billableHrs(t), 0))} billable`;
@@ -1354,17 +1424,10 @@
         }
         return { day: r2(day), month: r2(month) };
       },
-      pickUser(e) {
-        this.currentUser = e;
-        this.newAssignee = e;
-        this.modals.profile = false;
-        this.toast(`Switched to ${e} — other staff tasks locked`, "🔒");
-      },
-      switchProject(name) {
-        this.filter = `proj:${name}`;
-        this.tab = "tasks";
-        this.modals.projects = false;
-        this.toast(`Viewing project "${name}"`, "📁");
+      copyCode() {
+        if (!this.orgCode) return;
+        navigator.clipboard?.writeText(this.orgCode);
+        this.toast("Invite code copied", "📋");
       },
       async installApp() {
         if (!this.deferredPrompt) return;
@@ -1374,230 +1437,308 @@
         this.deferredPrompt = null;
       },
 
-      // ----- Firebase -----
+      // ----- Authentication (global accounts in 'users') -----
+      setAuthMode(mode) {
+        this.authMode = mode;
+        this.authError = "";
+        this.auth = { name: "", username: "", password: "", confirm: "" };
+      },
+      afterLogin(username, name) {
+        this.username = username;
+        this.currentUser = name;
+        this.newAssignee = name;
+        this.auth = { name: "", username: "", password: "", confirm: "" };
+        writeLS(SESSION_KEY, { username, name });
+        this.loadMyOrgs();
+        this.screen = "org";
+      },
+      async login() {
+        this.authBusy = true;
+        this.authError = "";
+        try {
+          if (!DB) throw new Error("Cannot reach the server. Check your connection and try again.");
+          const u = this.auth.username.trim().toLowerCase();
+          if (!u || !this.auth.password) throw new Error("Enter your username and password.");
+          const snap = await FS.getDoc(FS.doc(DB, "users", u));
+          if (!snap.exists()) throw new Error("Invalid username or password.");
+          const data = snap.data();
+          if ((await hashPassword(data.salt, this.auth.password)) !== data.passwordHash) throw new Error("Invalid username or password.");
+          this.afterLogin(u, data.name);
+        } catch (e) {
+          this.authError = e.message || "Login failed. Please try again.";
+        } finally {
+          this.authBusy = false;
+        }
+      },
+      async register() {
+        this.authBusy = true;
+        this.authError = "";
+        try {
+          if (!DB) throw new Error("Cannot reach the server. Check your connection and try again.");
+          const name = this.auth.name.trim().replace(/\s+/g, " ");
+          const u = this.auth.username.trim().toLowerCase();
+          const pwd = this.auth.password;
+          if (name.length < 2) throw new Error("Enter your full name.");
+          if (!/^[a-z0-9_.]{3,20}$/.test(u)) throw new Error("Username must be 3–20 letters, numbers, dots or underscores.");
+          if (pwd.length < 6) throw new Error("Password must be at least 6 characters.");
+          if (pwd !== this.auth.confirm) throw new Error("Passwords do not match.");
+          if ((await FS.getDoc(FS.doc(DB, "users", u))).exists()) throw new Error("This username is already taken.");
+          const salt = newSalt();
+          await FS.setDoc(FS.doc(DB, "users", u), {
+            name, username: u, salt, passwordHash: await hashPassword(salt, pwd), createdAt: Date.now()
+          });
+          this.afterLogin(u, name);
+        } catch (e) {
+          this.authError = e.message || "Registration failed. Please try again.";
+        } finally {
+          this.authBusy = false;
+        }
+      },
+      logout() {
+        this.detachListeners();
+        localStorage.removeItem(SESSION_KEY);
+        this.currentUser = "";
+        this.username = "";
+        this.orgId = "";
+        this.orgName = "";
+        this.orgCode = "";
+        this.role = "member";
+        this.members = [];
+        this.projects = [];
+        this.tasks = [];
+        this.notes = [];
+        this.modals.account = false;
+        this.tab = "tasks";
+        this.screen = "auth";
+        this.setAuthMode("login");
+      },
+      switchOrg() {
+        this.modals.account = false;
+        this.loadMyOrgs();
+        this.screen = "org";
+      },
+
+      // ----- Workspaces (multi-tenant) -----
+      // organizations/{orgId}: {name, joinCode, ownerUsername, createdAt}
+      // memberships/{orgId_username}: {orgId, orgName, username, name, role, joinedAt}
+      async loadMyOrgs() {
+        if (!DB || !this.username) return;
+        try {
+          const snap = await FS.getDocs(FS.query(FS.collection(DB, "memberships"), FS.where("username", "==", this.username)));
+          this.myOrgs = snap.docs.map(d => d.data()).sort((a, b) => (a.orgName || "").localeCompare(b.orgName || ""));
+        } catch (e) {
+          console.warn("Load workspaces failed:", e);
+          this.orgError = "Could not load your workspaces. Check your connection.";
+        }
+      },
+      enterOrg(m) {
+        this.orgError = "";
+        const state = { orgId: m.orgId, orgName: m.orgName, role: m.role };
+        this.enterOrgState(state);
+        writeLS(SESSION_KEY, { username: this.username, name: this.currentUser, ...state });
+        this.screen = "app";
+        this.tab = "tasks";
+        this.loadLocalOrg();
+        if (DB) this.subscribeOrg(m.orgId);
+        this.toast(`Welcome to ${m.orgName}`, "🏢");
+      },
+      enterOrgState(s) {
+        this.orgId = s.orgId;
+        this.orgName = s.orgName || "";
+        this.role = s.role || "member";
+        this.screen = "app";
+      },
+      async createOrg() {
+        this.orgBusy = true;
+        this.orgError = "";
+        try {
+          if (!DB) throw new Error("Cannot reach the server. Check your connection.");
+          const name = this.orgForm.name.trim().replace(/\s+/g, " ");
+          if (name.length < 2) throw new Error("Enter a workspace name.");
+          let code = inviteCode();
+          for (let i = 0; i < 5; i++) {
+            const dup = await FS.getDocs(FS.query(FS.collection(DB, "organizations"), FS.where("joinCode", "==", code)));
+            if (dup.empty) break;
+            code = inviteCode();
+          }
+          const orgRef = await FS.addDoc(FS.collection(DB, "organizations"), {
+            name, joinCode: code, ownerUsername: this.username, createdAt: Date.now()
+          });
+          await FS.setDoc(FS.doc(DB, "memberships", `${orgRef.id}_${this.username}`), {
+            orgId: orgRef.id, orgName: name, username: this.username, name: this.currentUser, role: "owner", joinedAt: Date.now()
+          });
+          this.orgCode = code;
+          this.orgForm.name = "";
+          await this.loadMyOrgs();
+          this.enterOrg({ orgId: orgRef.id, orgName: name, role: "owner" });
+        } catch (e) {
+          this.orgError = e.message || "Could not create the workspace.";
+        } finally {
+          this.orgBusy = false;
+        }
+      },
+      async joinOrg() {
+        this.orgBusy = true;
+        this.orgError = "";
+        try {
+          if (!DB) throw new Error("Cannot reach the server. Check your connection.");
+          const code = this.joinCode.trim().toUpperCase();
+          if (!code) throw new Error("Enter an invite code.");
+          const snap = await FS.getDocs(FS.query(FS.collection(DB, "organizations"), FS.where("joinCode", "==", code)));
+          if (snap.empty) throw new Error("No workspace matches this invite code.");
+          const orgDoc = snap.docs[0];
+          const orgId = orgDoc.id;
+          const memRef = FS.doc(DB, "memberships", `${orgId}_${this.username}`);
+          const existing = await FS.getDoc(memRef);
+          if (existing.exists()) {
+            this.joinCode = "";
+            await this.loadMyOrgs();
+            return this.enterOrg(existing.data());
+          }
+          const members = await FS.getDocs(FS.query(FS.collection(DB, "memberships"), FS.where("orgId", "==", orgId)));
+          if (members.docs.some(d => sameUser(d.data().name, this.currentUser))) {
+            throw new Error("A member with your name already exists in this workspace.");
+          }
+          const rec = { orgId, orgName: orgDoc.data().name, username: this.username, name: this.currentUser, role: "member", joinedAt: Date.now() };
+          await FS.setDoc(memRef, rec);
+          this.joinCode = "";
+          await this.loadMyOrgs();
+          this.enterOrg(rec);
+        } catch (e) {
+          this.orgError = e.message || "Could not join the workspace.";
+        } finally {
+          this.orgBusy = false;
+        }
+      },
+      async loadInviteCode() {
+        // Only the owner's invite code is shown; read from organizations doc.
+        this.orgCode = "";
+        if (!DB || !this.orgId) return;
+        try {
+          const snap = await FS.getDoc(FS.doc(DB, "organizations", this.orgId));
+          if (snap.exists()) this.orgCode = snap.data().joinCode || "";
+        } catch (e) {}
+      },
+
+      // ----- Realtime listeners (all queries filtered by orgId, no composite indexes needed) -----
+      detachListeners() {
+        unsubs.forEach(u => { try { u(); } catch (e) {} });
+        unsubs = [];
+      },
+      loadLocalOrg() {
+        const id = this.orgId;
+        if (!id) return;
+        this.members = readLS(`taskity_members_${id}`, []);
+        this.projects = readLS(`taskity_projects_${id}`, []);
+        this.tasks = readLS(`taskity_tasks_${id}`, []);
+        this.notes = readLS(`taskity_notes_${id}`, []);
+        this.loading = false;
+      },
+      subscribeOrg(orgId) {
+        this.detachListeners();
+        const where = col => FS.query(FS.collection(DB, col), FS.where("orgId", "==", orgId));
+        this.loading = true;
+
+        unsubs.push(FS.onSnapshot(where("memberships"),
+          snap => {
+            this.members = snap.docs.map(d => d.data())
+              .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+            writeLS(`taskity_members_${orgId}`, this.members);
+          },
+          err => console.warn("Members listener:", err.code)));
+
+        unsubs.push(FS.onSnapshot(where("projects"),
+          snap => {
+            this.projects = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+              .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            writeLS(`taskity_projects_${orgId}`, this.projects);
+          },
+          err => console.warn("Projects listener:", err.code)));
+
+        unsubs.push(FS.onSnapshot(where("tasks"),
+          snap => {
+            this.useLocal = false;
+            this.loading = false;
+            this.tasks = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+              .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            this.setSync("live");
+          },
+          err => {
+            console.error("Tasks listener:", err.code, err.message);
+            this.useLocal = true;
+            this.loading = false;
+            this.tasks = readLS(`taskity_tasks_${orgId}`, []);
+            this.setSync("local", err.code === "permission-denied" ? "Rules Blocked" : "Local Mode");
+          }));
+
+        unsubs.push(FS.onSnapshot(where("notes"),
+          snap => {
+            this.notesLocal = false;
+            this.notes = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+              .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          },
+          err => {
+            console.warn("Notes listener:", err.code);
+            this.notesLocal = true;
+            this.notes = readLS(`taskity_notes_${orgId}`, []);
+          }));
+
+        this.loadInviteCode();
+      },
       async initFirebase() {
         try {
           const [appMod, fs] = await Promise.all([import(FB_APP), import(FB_FS)]);
-          DB = fs.getFirestore(appMod.initializeApp(firebaseConfig));
+          DB = fs.getFirestore(appMod.initializeApp(FIREBASE));
           FS = fs;
-
-          fs.onSnapshot(fs.query(fs.collection(DB, "employees"), fs.orderBy("createdAt", "asc")),
-            snap => {
-              const blocked = new Set((this.removedEmployees || []).map(x => x.trim().toLowerCase()));
-              const remote = snap.docs
-                .map(d => ({ id: d.id, ...d.data() }))
-                .filter(e => e.name && !blocked.has(e.name.trim().toLowerCase()));
-              this.employees = remote;
-              this.saveEmployees();
-              if (this.currentUser && !this.employeeNames.some(n => sameUser(n, this.currentUser))) {
-                this.currentUser = "";
-                localStorage.removeItem("taskity_user");
-              }
-              if (!this.newAssignee || !this.employeeNames.some(n => sameUser(n, this.newAssignee))) {
-                this.newAssignee = this.currentUser || this.employeeNames[0] || "";
-              }
-            },
-            err => console.warn("Employees listener:", err.code));
-
-          fs.onSnapshot(fs.query(fs.collection(DB, "projects"), fs.orderBy("createdAt", "asc")),
-            snap => {
-              const remote = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-              if (remote.length) { this.projects = remote; this.saveProjects(); }
-            },
-            err => console.warn("Projects listener:", err.code));
-
-          fs.onSnapshot(fs.query(fs.collection(DB, "tasks"), fs.orderBy("createdAt", "desc")),
-            snap => {
-              this.useLocal = false;
-              this.loading = false;
-              this.tasks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-              this.setSync("live");
-            },
-            err => {
-              console.error("Tasks listener:", err.code, err.message);
-              this.goLocal(err.code === "permission-denied" ? "Rules Blocked" : "Local Mode");
-            });
-
-          fs.onSnapshot(fs.query(fs.collection(DB, "notes"), fs.orderBy("updatedAt", "desc")),
-            snap => {
-              this.notesLocal = false;
-              this.notes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            },
-            err => { console.warn("Notes listener:", err.code); this.useLocalNotes(); });
+          this.setSync("wait");
+          if (this.screen === "org") this.loadMyOrgs();
+          if (this.screen === "app" && this.orgId) this.subscribeOrg(this.orgId);
         } catch (err) {
           console.error("Firebase init failed:", err);
-          this.goLocal("Local Mode");
-          this.useLocalNotes();
+          this.useLocal = true;
+          this.loading = false;
+          this.setSync("local", "Offline");
         }
       },
-      goLocal(text) {
-        this.useLocal = true;
-        this.loading = false;
-        this.tasks = readLS("taskity_fallback_tasks", []);
-        this.setSync("local", text);
-      },
-      useLocalNotes() {
-        this.notesLocal = true;
-        this.notes = readLS("taskity_notes", []);
-      },
-      saveEmployees() { writeLS("taskity_employees", this.employees); },
-      saveRemovedEmployees() { writeLS("taskity_removed_employees", this.removedEmployees); },
-      saveProjects() { writeLS("taskity_projects", this.projects); },
-      saveLocalTasks() { writeLS("taskity_fallback_tasks", this.tasks); },
-      saveLocalNotes() { writeLS("taskity_notes", this.notes); },
+      saveLocalTasks() { writeLS(`taskity_tasks_${this.orgId}`, this.tasks); },
+      saveLocalNotes() { writeLS(`taskity_notes_${this.orgId}`, this.notes); },
+      saveLocalProjects() { writeLS(`taskity_projects_${this.orgId}`, this.projects); },
 
-      // ----- Employees (Create, Switch & Remove) -----
-      async createEmployee(name) {
-        const clean = (name || "").trim();
-        if (!clean) return null;
-        this.removedEmployees = (this.removedEmployees || []).filter(x => !sameUser(x, clean));
-        this.saveRemovedEmployees();
-        const existing = this.employeeNames.find(e => sameUser(e, clean));
-        if (existing) { this.toast(`Employee "${existing}" already exists`, "ℹ️"); return existing; }
-        const rec = { name: clean, createdBy: this.currentUser || "Admin", createdAt: Date.now() };
-        if (!this.useLocal && DB) {
-          try {
-            const ref = await FS.addDoc(FS.collection(DB, "employees"), rec);
-            if (!this.employees.some(e => e.id === ref.id || sameUser(e.name, clean))) {
-              this.employees.push({ id: ref.id, ...rec });
-            }
-            this.saveEmployees();
-            this.toast(`Employee "${clean}" created`, "👤");
-            return clean;
-          } catch (err) { console.warn("Employee write failed, saved locally:", err); }
-        }
-        this.employees.push({ id: `local-emp-${Date.now()}`, ...rec });
-        this.saveEmployees();
-        this.toast(`Employee "${clean}" created`, "👤");
-        return clean;
-      },
-      async submitEmployee() {
-        const created = await this.createEmployee(this.newEmployeeName);
-        if (!created) return;
-        this.newEmployeeName = "";
-        if (this.switchAfterCreate) {
-          this.pickUser(created);
-        }
-      },
-      async confirmInlineEmployee() {
-        const created = await this.createEmployee(this.inlineEmpName);
-        if (!created) return;
-        this.newAssignee = created;
-        this.inlineEmpName = "";
-        this.inlineEmpOpen = false;
-      },
-      async removeEmployee(name) {
-        const matching = this.employees.filter(e => sameUser(e.name, name));
-        this.employees = this.employees.filter(e => !sameUser(e.name, name));
-        this.saveEmployees();
-        if (!this.removedEmployees.some(x => sameUser(x, name))) {
-          this.removedEmployees.push(name.trim());
-          this.saveRemovedEmployees();
-        }
-        if (sameUser(this.currentUser, name)) {
-          this.currentUser = "";
-          localStorage.removeItem("taskity_user");
-        }
-        if (sameUser(this.newAssignee, name)) {
-          this.newAssignee = this.employeeNames[0] || "";
-        }
-        if (this.filter.startsWith("emp:") && sameUser(this.filter.slice(4), name)) {
-          this.filter = "all";
-        }
-        if (sameUser(this.dash.person, name)) {
-          this.dash.person = "all";
-        }
-        if (!this.useLocal && DB) {
-          for (const rec of matching) {
-            if (rec.id && !/^(local-|default-)/.test(rec.id)) {
-              try { await FS.deleteDoc(FS.doc(DB, "employees", rec.id)); } catch (e) {}
-            }
-          }
-        }
-        this.toast(`Removed employee "${name}"`, "🗑️");
-      },
-      async clearAllEmployees() {
-        const names = [...this.employeeNames];
-        for (const n of names) {
-          await this.removeEmployee(n);
-        }
-        this.currentUser = "";
-        localStorage.removeItem("taskity_user");
-        this.newAssignee = "";
-        this.filter = "all";
-        this.dash.person = "all";
-        this.toast("All employees removed", "🗑️");
-      },
-      async submitEmployee() {
-        const created = await this.createEmployee(this.newEmployeeName);
-        if (!created) return;
-        this.newEmployeeName = "";
-        if (this.switchAfterCreate) {
-          this.pickUser(created);
-        }
-      },
-      async confirmInlineEmployee() {
-        const created = await this.createEmployee(this.inlineEmpName);
-        if (!created) return;
-        this.newAssignee = created;
-        this.inlineEmpName = "";
-        this.inlineEmpOpen = false;
-      },
-      async removeEmployee(name) {
-        const rec = this.employees.find(e => e.name === name);
-        this.employees = this.employees.filter(e => e.name !== name);
-        this.saveEmployees();
-        if (this.currentUser === name) this.currentUser = "";
-        if (this.newAssignee === name) this.newAssignee = this.employeeNames[0] || "";
-        if (this.filter === `emp:${name}`) this.filter = "all";
-        if (rec && !this.useLocal && DB && rec.id && !/^(local-|default-)/.test(rec.id)) {
-          try { await FS.deleteDoc(FS.doc(DB, "employees", rec.id)); } catch (e) {}
-        }
-        this.toast(`Removed employee "${name}"`, "🗑️");
-      },
-
-      // ----- Projects (Enter, Switch & Remove) -----
+      // ----- Projects -----
       async createProject(name) {
         const clean = (name || "").trim();
         if (!clean) return null;
         const existing = this.projectNames.find(p => p.toLowerCase() === clean.toLowerCase());
         if (existing) { this.toast(`Project "${existing}" already exists`, "ℹ️"); return existing; }
-        const rec = { name: clean, createdBy: this.currentUser || "Team", createdAt: Date.now() };
+        const rec = { orgId: this.orgId, name: clean, createdBy: this.currentUser, createdAt: Date.now() };
         if (!this.useLocal && DB) {
           try {
-            const ref = await FS.addDoc(FS.collection(DB, "projects"), rec);
-            this.projects.push({ id: ref.id, ...rec });
-            this.saveProjects();
+            await FS.addDoc(FS.collection(DB, "projects"), rec);
             this.toast(`Project "${clean}" created`, "📁");
             return clean;
           } catch (err) { console.warn("Project write failed, saved locally:", err); }
         }
         this.projects.push({ id: `local-proj-${Date.now()}`, ...rec });
-        this.saveProjects();
-        this.toast(`Project "${clean}" saved`, "📁");
+        this.saveLocalProjects();
+        this.toast(`Project "${clean}" saved locally`, "📁");
         return clean;
       },
       async submitProject() {
         const created = await this.createProject(this.newProjectName);
-        if (created) {
-          this.newProjectName = "";
-          this.form.project = created;
-        }
+        if (created) this.newProjectName = "";
       },
-      async confirmInlineProject() {
-        const created = await this.createProject(this.inlineProjName);
-        if (!created) return;
-        this.form.project = created;
-        this.inlineProjName = "";
-        this.inlineProjOpen = false;
+      async quickProject() {
+        const name = window.prompt("Enter new project name:");
+        if (!name || !name.trim()) return;
+        const created = await this.createProject(name);
+        if (created) this.form.project = created;
       },
       async removeProject(name) {
-        if (DEFAULT_PROJECTS.includes(name)) { this.toast("Default projects cannot be removed", "ℹ️"); return; }
         const rec = this.projects.find(p => p.name === name);
         this.projects = this.projects.filter(p => p.name !== name);
-        this.saveProjects();
+        this.saveLocalProjects();
         if (this.filter === `proj:${name}`) this.filter = "all";
-        if (rec && !this.useLocal && DB && rec.id && !/^(local-|default-)/.test(rec.id)) {
+        if (rec && !this.useLocal && DB && rec.id && !String(rec.id).startsWith("local-")) {
           try { await FS.deleteDoc(FS.doc(DB, "projects", rec.id)); } catch (e) {}
         }
         this.toast(`Removed project "${name}"`, "🗑️");
@@ -1606,7 +1747,7 @@
       // ----- Tasks CRUD -----
       blankForm() {
         return {
-          project: DEFAULT_PROJECTS[0], title: "", date: TODAY, priority: "normal",
+          project: this.projectNames[0] || "", title: "", date: TODAY, priority: "normal",
           recurring: false, recType: "daily", days: [new Date().getDay()], hours: 1.5, billable: true, notes: ""
         };
       },
@@ -1614,17 +1755,13 @@
         this.editingId = null;
         this.editingSeries = false;
         this.editScope = "single";
-        this.inlineProjOpen = false;
-        this.inlineProjName = "";
-        this.inlineEmpOpen = this.employeeNames.length === 0;
-        this.inlineEmpName = "";
         this.form = {
           ...this.blankForm(),
           date: this.selectedDate,
-          project: this.filter.startsWith("proj:") ? this.filter.slice(5) : this.projectNames[0],
+          project: this.filter.startsWith("proj:") ? this.filter.slice(5) : (this.projectNames[0] || ""),
           days: [parseISO(this.selectedDate).getDay()]
         };
-        this.newAssignee = this.currentUser || this.newAssignee || this.employeeNames[0] || "";
+        this.newAssignee = this.currentUser;
         this.modals.task = true;
       },
       openEdit(t) {
@@ -1633,10 +1770,6 @@
         this.editingId = t.id;
         this.editingSeries = Boolean(t.seriesId);
         this.editScope = "single";
-        this.inlineProjOpen = false;
-        this.inlineProjName = "";
-        this.inlineEmpOpen = false;
-        this.inlineEmpName = "";
         this.form = {
           project: projOf(t),
           title: t.title || "",
@@ -1649,7 +1782,7 @@
           billable: t.billable !== false,
           notes: t.notes || ""
         };
-        this.newAssignee = t.assignee || this.employeeNames[0] || "";
+        this.newAssignee = t.assignee;
         this.modals.task = true;
       },
       toggleDay(i) {
@@ -1661,18 +1794,9 @@
         }
       },
       async saveTask() {
-        if (this.inlineProjOpen && this.inlineProjName.trim()) {
-          await this.confirmInlineProject();
-        }
-        if ((this.inlineEmpOpen || this.employeeNames.length === 0) && this.inlineEmpName.trim()) {
-          await this.confirmInlineEmployee();
-        }
         const f = this.form;
-        if (!this.newAssignee) {
-          this.toast("Please add or select an employee first", "⚠️");
-          return;
-        }
         if (!f.title.trim() || !(Number(f.hours) > 0)) return;
+        if (!f.project) { this.toast("Create a project first", "ℹ️"); return; }
         this.saving = true;
         try {
           if (this.editingId) await this.updateTask();
@@ -1685,9 +1809,8 @@
       },
       async createTasks() {
         const f = this.form;
-        const assignee = this.newAssignee || this.employeeNames[0];
-        if (!assignee) { this.toast("Please add an employee first", "⚠️"); return; }
-        const project = (f.project || DEFAULT_PROJECTS[0]).trim();
+        const assignee = this.newAssignee || this.currentUser;
+        const project = f.project.trim();
         const title = f.title.trim();
         const type = f.recurring ? f.recType : "none";
         const hours = Math.max(0.25, r2(Number(f.hours || 1)));
@@ -1703,6 +1826,7 @@
         const seriesId = fresh.length > 1 ? `series-${Date.now()}-${Math.random().toString(36).slice(2, 7)}` : null;
         const now = Date.now();
         const docs = fresh.map((date, i) => ({
+          orgId: this.orgId,
           project, title, assignee, date,
           isRecurring: f.recurring,
           recurrenceType: type,
@@ -1710,13 +1834,13 @@
           seriesId, occurrenceIndex: i + 1, occurrenceTotal: fresh.length,
           priority: f.priority || "normal", hours, billable: f.billable !== false,
           notes: (f.notes || "").trim(), progress: 0,
-          createdBy: this.currentUser || assignee, createdAt: now - i
+          createdBy: this.currentUser, createdAt: now - i
         }));
 
         if (!this.useLocal && DB) {
           try {
             for (const d of docs) await FS.addDoc(FS.collection(DB, "tasks"), d);
-            this.toast(docs.length > 1 ? `Created ${docs.length} recurring tasks under ${project}` : `Assigned to ${assignee} (${project})`, "🚀");
+            this.toast(docs.length > 1 ? `Created ${docs.length} recurring tasks` : `Assigned to ${assignee}`, "🚀");
             return;
           } catch (err) {
             console.error("Firestore write blocked:", err);
@@ -1735,7 +1859,7 @@
         const f = this.form;
         const type = f.recurring ? f.recType : "none";
         const shared = {
-          project: (f.project || DEFAULT_PROJECTS[0]).trim(),
+          project: f.project.trim(),
           title: f.title.trim(),
           assignee: this.newAssignee || target.assignee,
           isRecurring: f.recurring,
@@ -1817,7 +1941,7 @@
       openNote(n = null) {
         this.noteForm = n
           ? { id: n.id, title: n.title || "", body: n.body || "", color: n.color || "indigo", author: n.author || "" }
-          : { id: null, title: "", body: "", color: "indigo", author: this.currentUser || "Team" };
+          : { id: null, title: "", body: "", color: "indigo", author: this.currentUser };
         this.modals.note = true;
       },
       async saveNote() {
@@ -1826,10 +1950,11 @@
         if (this.noteLocked) { this.toast(`Locked: Only ${f.author} can edit this note`, "🔒"); return; }
         const now = Date.now();
         const rec = {
+          orgId: this.orgId,
           title: f.title.trim() || "Untitled",
           body: f.body.trim(),
           color: f.color,
-          author: f.author || this.currentUser || "Team",
+          author: f.author || this.currentUser,
           updatedAt: now
         };
         const isNew = !f.id;
@@ -1870,12 +1995,37 @@
         this.toast("Note deleted", "🗑️");
       },
 
+      // ----- 6 AM briefing -----
+      openMorning(notify = false) {
+        this.modals.morning = true;
+        const n = this.pendingScope.length;
+        if (notify && n && "Notification" in window && Notification.permission === "granted") {
+          try {
+            new Notification("Taskity · 6:00 AM Pending Tasks", {
+              body: `You have ${n} pending task${n === 1 ? "" : "s"} (${fmtDate(TODAY)}).`,
+              tag: `taskity-6am-${TODAY}`
+            });
+          } catch (e) {}
+        }
+      },
+      checkMorning(force = false) {
+        if (force) return this.openMorning(true);
+        const key = `taskity_6am_shown_${TODAY}`;
+        if (this.screen === "app" && new Date().getHours() >= 6 && localStorage.getItem(key) !== "1" && !this.loading) {
+          localStorage.setItem(key, "1");
+          this.openMorning(true);
+        }
+      },
+      testMorning() {
+        if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+        this.openMorning(true);
+      },
+
       // ----- Billable CSV export -----
       exportCsv() {
         const m = this.matrix;
-        const emps = this.employeeNames;
         const q = s => `"${String(s).replace(/"/g, '""')}"`;
-        const head = ["Project", ...emps.map(e => `${e} (Billable Hrs)`), "Total Billable Hrs", "Total Non-Billable Hrs", "Total Hours"];
+        const head = ["Project", ...this.employees.map(e => `${e} (Billable Hrs)`), "Total Billable Hrs", "Total Non-Billable Hrs", "Total Hours"];
         const rows = m.rows.map(r => [
           q(r.project), ...r.cells.map(v => v.toFixed(2)),
           r.billable.toFixed(2), r.nonBillable.toFixed(2), (r.billable + r.nonBillable).toFixed(2)
@@ -1892,6 +2042,5 @@
     }));
   });
 </script>
-
 </body>
 </html>
